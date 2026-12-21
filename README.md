@@ -11,6 +11,7 @@
    - `index.html`
    - `manifest.json`
    - `sw.js`
+   - `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (אייקוני ההתקנה)
    - `README.md` (לא חובה, אבל נחמד)
 3. לחצו **Commit changes**.
 4. לכו ל־**Settings ← Pages**.

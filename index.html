@@ -9,9 +9,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="המשימות שלנו">
-<link rel="icon" href="https://fav.farm/🏠">
-<link rel="apple-touch-icon" href="https://fav.farm/🏠">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
+<script>
+  // Capture the install prompt as early as possible so the install button can trigger it directly.
+  window.deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    window.deferredInstallPrompt = e;
+    if (typeof updateInstallUI === "function") updateInstallUI();
+  });
+  window.addEventListener("appinstalled", () => {
+    window.deferredInstallPrompt = null;
+    if (typeof updateInstallUI === "function") updateInstallUI();
+  });
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 <style>
@@ -458,7 +471,8 @@
           <div class="more-card">
             <h2>📲 האפליקציה במסך הבית</h2>
             <p>התקינו את האפליקציה למסך הבית כדי לפתוח אותה בלחיצה אחת, כמו אפליקציה רגילה.</p>
-            <button type="button" class="btn-wide warm" onclick="installPWA()">התקן אפליקציה</button>
+            <button type="button" class="btn-wide warm" id="install-btn" onclick="installPWA()">📲 התקן אפליקציה</button>
+            <p id="install-status" style="margin-top:10px"></p>
             <button type="button" class="btn-wide soft" onclick="openInstructions()">📖 הוראות שימוש</button>
           </div>
           <div class="more-card">
@@ -1409,17 +1423,52 @@ document.getElementById("task-title").addEventListener("keydown", e => {
 /* ===== הוראות והתקנה ===== */
 function openInstructions(){ document.getElementById("instructions-modal").classList.add("show"); }
 function closeInstructions(){ document.getElementById("instructions-modal").classList.remove("show"); }
-let deferredInstallPrompt = null;
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstallPrompt = e; });
-async function installPWA(){
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
+function isStandaloneApp(){
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+function updateInstallUI(){
+  const btn = document.getElementById("install-btn");
+  const status = document.getElementById("install-status");
+  if (!btn) return;
+  if (isStandaloneApp()) {
+    btn.textContent = "✅ האפליקציה מותקנת";
+    btn.disabled = true;
+    if (status) status.textContent = "אתם כבר פותחים את האפליקציה ממסך הבית.";
+  } else if (window.deferredInstallPrompt) {
+    btn.textContent = "📲 התקן אפליקציה";
+    btn.disabled = false;
+    if (status) status.textContent = "לחצו על הכפתור והאפליקציה תותקן מיד למסך הבית.";
   } else {
-    alert("להתקנה למסך הבית:\nבכרום: תפריט ⋮ ← ״הוספה למסך הבית״ / ״התקנת אפליקציה״.\nבאייפון (ספארי): כפתור השיתוף ⬆️ ← ״הוסף למסך הבית״.");
+    btn.textContent = "📲 התקן אפליקציה";
+    btn.disabled = false;
+    if (status) status.textContent = "";
   }
 }
+async function installPWA(){
+  if (isStandaloneApp()) {
+    alert("האפליקציה כבר מותקנת במכשיר הזה 🙂");
+    return;
+  }
+  const promptEvent = window.deferredInstallPrompt;
+  if (promptEvent) {
+    window.deferredInstallPrompt = null;
+    promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    if (choice && choice.outcome === "accepted") {
+      const status = document.getElementById("install-status");
+      if (status) status.textContent = "מתקין… חפשו את ״משימות״ במסך הבית.";
+    }
+    updateInstallUI();
+    return;
+  }
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS) {
+    alert("באייפון ההתקנה נעשית דרך ספארי:\nכפתור השיתוף ⬆️ ← ״הוסף למסך הבית״ ← ״הוסף״.");
+  } else {
+    alert("הדפדפן עדיין לא הציע התקנה ישירה.\nנסו לרענן את הדף וללחוץ שוב על ״התקן אפליקציה״.\nאם זה לא עוזר: תפריט ⋮ בכרום ← ״התקנת אפליקציה״ / ״הוספה למסך הבית״.");
+  }
+}
+updateInstallUI();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
