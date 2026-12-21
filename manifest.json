@@ -1,16 +1,1 @@
-{
-  "name": "המשימות שלנו",
-  "short_name": "משימות",
-  "description": "אפליקציה לניהול משימות",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#f3f4f6",
-  "theme_color": "#4f46e5",
-  "icons": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/906/906334.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
-}
+{"background_color": "#fff7ea", "dir": "rtl", "display": "standalone", "icons": [{"purpose": "any", "sizes": "512x512", "src": "https://fav.farm/📋", "type": "image/png"}], "lang": "he", "name": "המשימות שלנו", "scope": "./", "short_name": "משימות", "start_url": "./index.html", "theme_color": "#0f766e"}

@@ -1,954 +1,1437 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>המשימות שלנו v1.1.3</title>
-  
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="המשימות שלנו">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>המשימות שלנו</title>
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="המשימות שלנו">
+<link rel="icon" href="https://fav.farm/🏠">
+<link rel="apple-touch-icon" href="https://fav.farm/🏠">
+<link rel="manifest" href="manifest.json">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --teal:#0f766e; --teal-deep:#0b4f4a; --teal-dark:#083f3b;
+    --amber:#f59e0b; --coral:#f97316; --rose:#e11d48;
+    --bg:#fff7ea; --surface:#fffdf8; --ink:#21312e; --muted:#71817c;
+    --line:#eee0c9; --shadow:0 10px 30px rgba(90,60,10,.09),0 2px 6px rgba(90,60,10,.05);
+    --radius:24px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--ink);
+    background:
+      radial-gradient(circle at 8% 0%,rgba(245,158,11,.16),transparent 34rem),
+      radial-gradient(circle at 100% 22%,rgba(15,118,110,.13),transparent 36rem),
+      linear-gradient(180deg,#fff8ec 0%,#fffdf8 46%,#fdf3e3 100%);
+    min-height:100dvh}
+  button{font-family:inherit}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(245,158,11,.55);outline-offset:2px}
 
-  <link rel="apple-touch-icon" href="https://fav.farm/📋">
-  <link rel="icon" href="https://fav.farm/📋">
+  /* ===== שלד האפליקציה: מסך מלא, בלי עמוד צר ===== */
+  .app-shell{display:flex;min-height:100dvh;width:100%}
+  .sidebar{display:none}
+  main{flex:1;min-width:0;width:100%}
+  .content{width:100%;max-width:1400px;margin:0 auto;
+    padding:calc(16px + env(safe-area-inset-top)) 16px calc(178px + env(safe-area-inset-bottom))}
+  .screen{display:none}
+  .screen.active{display:block;animation:screenIn .28s ease}
+  @keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-  <link rel="manifest" href='data:application/manifest+json,{"name":"המשימות שלנו","short_name":"משימות","start_url":".?v=13","display":"standalone","background_color":"%23f8fafc","theme_color":"%234f46e5","icons":[{"src":"https://fav.farm/📋","sizes":"512x512","type":"image/png"}]}'>
-  
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  /* ===== ניווט תחתון (נייד) ===== */
+  .bottom-nav{position:fixed;inset-inline:0;bottom:0;z-index:40;display:flex;gap:2px;
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(255,253,248,.94);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(90,60,10,.10)}
+  .nav-btn{flex:1;border:0;background:transparent;color:var(--muted);border-radius:18px;
+    padding:7px 2px 6px;font-size:11px;font-weight:800;cursor:pointer;position:relative;
+    display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;
+    transition:background .2s,color .2s,transform .15s}
+  .nav-btn .nav-ico{font-size:21px;line-height:1}
+  .nav-btn.active{background:linear-gradient(135deg,#ccfbf1,#fef3c7);color:var(--teal-deep)}
+  .nav-btn:active{transform:scale(.95)}
+  .nav-badge{position:absolute;top:3px;inset-inline-end:calc(50% - 24px);min-width:19px;height:19px;
+    padding:0 5px;border-radius:999px;background:var(--coral);color:#fff;font-size:10px;font-weight:900;
+    display:none;align-items:center;justify-content:center}
+  .nav-badge.show{display:inline-flex}
 
-  <style>
-    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+  /* ===== כפתור הוספה צף ===== */
+  .fab{position:fixed;z-index:41;inset-inline-start:16px;
+    bottom:calc(92px + env(safe-area-inset-bottom));
+    border:0;cursor:pointer;color:#fff;font-size:16px;font-weight:900;
+    background:linear-gradient(135deg,var(--coral),var(--rose));
+    padding:16px 22px;border-radius:999px;box-shadow:0 16px 34px rgba(225,29,72,.38);
+    display:flex;align-items:center;gap:8px;transition:transform .15s}
+  .fab .plus{font-size:24px;line-height:.8;font-weight:400}
+  .fab:active{transform:scale(.95)}
+
+  /* ===== בית: כותרת חמה ===== */
+  .hero{position:relative;overflow:hidden;border-radius:30px;color:#fff;padding:24px 22px 22px;
+    background:linear-gradient(135deg,var(--teal-dark) 0%,var(--teal) 58%,#14957f 100%);
+    box-shadow:0 20px 42px rgba(11,79,74,.32)}
+  .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.10)}
+  .hero::before{width:240px;height:240px;inset-inline-end:-80px;top:-120px}
+  .hero::after{width:150px;height:150px;inset-inline-start:-50px;bottom:-95px;background:rgba(245,158,11,.22)}
+  .hero>*{position:relative;z-index:1}
+  .hero-top{display:flex;align-items:flex-start;gap:14px}
+  .hero-logo{width:58px;height:58px;flex:0 0 auto;border-radius:19px;font-size:30px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center}
+  .hero h1{margin:0;font-size:clamp(26px,6vw,40px);font-weight:900;letter-spacing:-.5px;line-height:1.12}
+  .hero .greeting{font-size:clamp(15px,3.6vw,19px);font-weight:800;color:#fde68a;margin-bottom:2px}
+  .hero .date-line{margin-top:7px;font-size:13.5px;font-weight:700;opacity:.92;line-height:1.6}
+  .hero-group{margin-inline-start:auto;flex:0 0 auto;border:1px solid rgba(255,255,255,.38);
+    background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 13px;
+    font-size:12px;font-weight:800;cursor:pointer;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+  .stat{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;
+    border-radius:20px;padding:13px 8px;cursor:pointer;text-align:center;transition:background .2s,transform .15s}
+  .stat:active{transform:scale(.96);background:rgba(255,255,255,.24)}
+  .stat b{display:block;font-size:26px;font-weight:900;line-height:1.05}
+  .stat span{font-size:11.5px;font-weight:800;opacity:.92}
+
+  .section-head{display:flex;align-items:center;gap:10px;margin:26px 2px 13px}
+  .section-head h2{margin:0;font-size:20px;font-weight:900;letter-spacing:-.3px}
+  .section-head .sub{color:var(--muted);font-size:12.5px;font-weight:700}
+  .section-head .spacer{margin-inline-start:auto}
+  .link-btn{border:0;background:#ffedd5;color:#9a3412;border-radius:999px;padding:8px 14px;
+    font-size:12.5px;font-weight:900;cursor:pointer}
+  .link-btn:active{transform:scale(.96)}
+
+  /* ===== משימות להיום ===== */
+  .today-hero{border-radius:28px;padding:20px;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#f59e0b,#f97316 58%,#e11d48 125%);
+    box-shadow:0 18px 38px rgba(249,115,22,.34)}
+  .today-hero h2{margin:0;font-size:21px;font-weight:900}
+  .today-hero .today-date{font-size:13px;font-weight:800;opacity:.94;margin-top:3px}
+  .today-list{margin-top:15px;display:grid;gap:9px}
+  .today-item{display:flex;gap:11px;align-items:center;background:rgba(255,255,255,.97);color:#7c2d12;
+    border-radius:18px;padding:13px 14px;font-size:15px;font-weight:850;box-shadow:0 5px 14px rgba(124,45,18,.16)}
+  .today-empty{margin-top:15px;background:rgba(255,255,255,.20);border:1px dashed rgba(255,255,255,.55);
+    border-radius:18px;padding:16px;font-size:15px;font-weight:800;line-height:1.65}
+
+  /* ===== אחראים ===== */
+  .assignee-row{display:flex;gap:9px;overflow-x:auto;padding:3px 2px 8px;scrollbar-width:none}
+  .assignee-row::-webkit-scrollbar{display:none}
+  .assignee-chip{flex:0 0 auto;display:flex;align-items:center;gap:9px;border:2px solid var(--line);
+    background:var(--surface);border-radius:999px;padding:7px 15px 7px 8px;cursor:pointer;
+    font-size:14px;font-weight:850;color:var(--ink);transition:border-color .2s,background .2s,transform .15s}
+  .assignee-chip .avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:18px;background:#fef3c7}
+  .assignee-chip.active{border-color:var(--teal);background:#ccfbf1}
+  .assignee-chip:active{transform:scale(.96)}
+
+  /* ===== אריחי קטגוריות ===== */
+  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+  .tile{border:0;cursor:pointer;text-align:start;color:#fff;border-radius:26px;padding:19px 17px;
+    min-height:138px;display:flex;flex-direction:column;box-shadow:var(--shadow);
+    transition:transform .16s,box-shadow .16s;position:relative;overflow:hidden}
+  .tile::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;
+    background:rgba(255,255,255,.16);inset-inline-end:-48px;bottom:-58px}
+  .tile:active{transform:scale(.97)}
+  .tile .tile-emoji{font-size:38px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}
+  .tile .tile-name{font-size:18px;font-weight:900;margin-top:11px;position:relative;z-index:1}
+  .tile .tile-count{margin-top:auto;padding-top:10px;font-size:13px;font-weight:850;opacity:.95;position:relative;z-index:1}
+  .tile .tile-count b{font-size:21px}
+
+  /* ===== בקרוב ===== */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:var(--shadow)}
+  .upcoming-list{display:grid;gap:9px}
+  .upcoming-item{display:flex;gap:11px;align-items:center;background:#fff;border:1px solid #f3e7cf;
+    border-radius:18px;padding:12px 13px}
+  .upcoming-item .u-title{font-weight:850;font-size:14.5px}
+  .upcoming-item .u-date{margin-inline-start:auto;flex:0 0 auto;background:#ffedd5;color:#9a3412;
+    border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:900;white-space:nowrap}
+  .friendly-empty{color:var(--muted);font-size:14.5px;font-weight:750;line-height:1.7;padding:8px 2px}
+
+  /* ===== כותרות מסך ===== */
+  .screen-head{padding:8px 2px 4px}
+  .screen-head h1{margin:0;font-size:clamp(27px,6vw,38px);font-weight:900;letter-spacing:-.5px}
+  .screen-head p{margin:6px 0 0;color:var(--muted);font-size:14px;font-weight:700;line-height:1.6}
+
+  /* ===== סינון ===== */
+  .filter-panel{background:var(--surface);border:1px solid var(--line);border-radius:26px;
+    padding:15px 15px 9px;margin:17px 0;box-shadow:var(--shadow)}
+  .filter-title{font-size:11.5px;font-weight:900;color:#a08c66;margin:9px 3px 7px;letter-spacing:.2px}
+  .filter-title:first-child{margin-top:0}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:2px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:850;cursor:pointer;
+    transition:background .2s,color .2s,border-color .2s,transform .14s;min-height:42px}
+  .chip:active{transform:scale(.95)}
+  .chip.active-cat{background:var(--teal);border-color:var(--teal);color:#fff}
+  .chip.active-ass{background:#78350f;border-color:#78350f;color:#fff}
+
+  /* ===== משימות ===== */
+  .group-head{display:flex;align-items:center;gap:9px;margin:22px 2px 11px;font-size:17px;font-weight:900}
+  .group-head .g-count{background:#ffedd5;color:#9a3412;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:900}
+  .task-grid{display:grid;grid-template-columns:1fr;gap:11px}
+  .task{background:#fff;border:1px solid #f0e3cb;border-inline-start:6px solid var(--teal);
+    border-radius:22px;padding:15px;display:flex;gap:13px;align-items:flex-start;box-shadow:var(--shadow)}
+  .task.done{opacity:.62}
+  .task.done .task-title{text-decoration:line-through}
+  .round-check{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:2.5px solid #cbd5c9;
+    background:#fff;cursor:pointer;font-size:17px;font-weight:900;color:#fff;
+    display:flex;align-items:center;justify-content:center;transition:background .18s,border-color .18s,transform .14s;margin-top:1px}
+  .round-check:active{transform:scale(.88)}
+  .round-check.checked{background:#16a34a;border-color:#16a34a}
+  .task-main{flex:1;min-width:0}
+  .task-title{font-size:16px;font-weight:850;line-height:1.45;overflow-wrap:anywhere}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .tag{font-size:11px;font-weight:850;background:#f0fdfa;color:#115e59;border-radius:999px;padding:4px 10px}
+  .tag.sub{background:#fff7ed;color:#9a3412}
+  .tag.ass{background:#fef9c3;color:#854d0e}
+  .tag.date{background:#ffe4e6;color:#9f1239}
+  .tag.prox-today{background:var(--rose);color:#fff}
+  .tag.prox-soon{background:#ffedd5;color:#9a3412}
+  .tag.prox-past{background:#e7e5e4;color:#57534e}
+  .task-actions{display:flex;flex-direction:column;gap:5px}
+  .task-actions button{border:0;background:#fff7ea;width:40px;height:40px;border-radius:14px;
+    font-size:16px;cursor:pointer;transition:transform .14s,background .2s}
+  .task-actions button:active{transform:scale(.9);background:#ffedd5}
+  .dated-block{flex:0 0 auto;background:linear-gradient(160deg,#fff1f2,#ffedd5);border:1px solid #fecdd3;
+    border-radius:18px;padding:10px 12px;text-align:center;max-width:118px}
+  .dated-block .d-ico{font-size:19px}
+  .dated-block .d-text{font-size:12px;font-weight:900;color:#881337;line-height:1.5;margin-top:2px}
+  .empty{text-align:center;color:var(--muted);font-size:16px;font-weight:800;line-height:1.7;
+    padding:52px 22px;background:rgba(255,253,248,.75);border:2px dashed var(--line);border-radius:28px}
+  .empty .big{display:block;font-size:46px;margin-bottom:10px}
+
+  /* ===== עוד ===== */
+  .more-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
+  .more-card{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:20px;box-shadow:var(--shadow)}
+  .more-card h2{margin:0 0 7px;font-size:18px;font-weight:900}
+  .more-card p{margin:0;color:var(--muted);font-size:13.5px;font-weight:700;line-height:1.7}
+  .group-code-big{font-size:21px;font-weight:900;color:var(--teal-deep);background:#ccfbf1;
+    border-radius:16px;padding:12px 15px;margin:13px 0;overflow-wrap:anywhere;text-align:center}
+  .btn-wide{width:100%;border:0;border-radius:18px;padding:15px;font-size:15px;font-weight:900;cursor:pointer;
+    background:linear-gradient(135deg,var(--teal),#14957f);color:#fff;box-shadow:0 12px 24px rgba(15,118,110,.28);
+    transition:transform .15s;margin-top:11px;min-height:52px}
+  .btn-wide:active{transform:scale(.97)}
+  .btn-wide.warm{background:linear-gradient(135deg,var(--amber),var(--coral));box-shadow:0 12px 24px rgba(249,115,22,.30)}
+  .btn-wide.soft{background:#ffedd5;color:#9a3412;box-shadow:none}
+  .manage-row{display:grid;grid-template-columns:1fr auto auto auto;gap:7px;align-items:end;margin-top:13px}
+  .manage-row .lbl{margin-bottom:6px}
+  .icon-btn{border:0;border-radius:15px;min-width:46px;height:50px;padding:0 12px;font-size:14px;font-weight:900;cursor:pointer}
+  .icon-btn.add{background:#ccfbf1;color:#115e59}
+  .icon-btn.edit{background:#fef9c3;color:#854d0e}
+  .icon-btn.del{background:#ffe4e6;color:#9f1239}
+  .icon-btn:active{transform:scale(.93)}
+
+  /* ===== סטטוס ===== */
+  .status{display:none;border-radius:20px;padding:14px 16px;font-size:13px;font-weight:750;line-height:1.65;margin-bottom:14px}
+  .status.show{display:block}
+  .status.warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+  .status.err{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239}
+
+  /* ===== טופס / חלונות ===== */
+  .sheet-bg{position:fixed;inset:0;z-index:60;background:rgba(36,24,8,.52);backdrop-filter:blur(3px);
+    display:none;align-items:flex-end;justify-content:center}
+  .sheet-bg.show{display:flex}
+  .sheet{background:var(--surface);width:100%;max-height:94dvh;overflow-y:auto;
+    border-radius:30px 30px 0 0;padding:12px 20px calc(22px + env(safe-area-inset-bottom));
+    animation:sheetUp .3s ease;box-shadow:0 -18px 50px rgba(0,0,0,.28)}
+  @keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+  .grabber{width:46px;height:5px;border-radius:99px;background:#e7dcc4;margin:2px auto 14px}
+  .sheet h2,.modal h3{margin:0 0 17px;font-size:21px;font-weight:900}
+  .modal{background:var(--surface);width:calc(100% - 28px);max-height:90dvh;overflow-y:auto;
+    border-radius:28px;padding:24px 22px;margin:auto;animation:sheetUp .3s ease;line-height:1.75;font-size:14.5px}
+  .modal p{margin:0 0 13px}
+  .field{margin-bottom:15px}
+  .field-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .lbl{display:block;font-size:12.5px;font-weight:900;color:#8a795a}
+  .mini-btns{display:flex;gap:5px}
+  .mini-btns button{border:0;border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:900;cursor:pointer;min-height:32px}
+  .mini-add{background:#ccfbf1;color:#115e59}.mini-edit{background:#fef9c3;color:#854d0e}.mini-del{background:#ffe4e6;color:#9f1239}
+  input[type=text],select{width:100%;border:2px solid var(--line);background:#fff;border-radius:16px;
+    padding:14px;font-size:16px;font-family:inherit;color:var(--ink);min-height:52px}
+  input[type=text]:focus,select:focus{border-color:var(--teal);outline:none}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .date-box{background:#fff7ea;border:1px solid var(--line);border-radius:20px;padding:15px;margin-bottom:17px}
+  .date-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14.5px;font-weight:900;cursor:pointer}
+  .date-toggle input{width:24px;height:24px;accent-color:var(--teal);flex:0 0 auto}
+  .date-grid{display:none;grid-template-columns:1fr 1.25fr 1fr;gap:9px;margin-top:14px}
+  .date-grid.open{display:grid}
+  .date-grid .lbl{margin-bottom:6px}
+  .btn-primary{width:100%;border:0;border-radius:19px;padding:16px;font-size:16px;font-weight:900;cursor:pointer;
+    background:linear-gradient(135deg,var(--coral),var(--rose));color:#fff;
+    box-shadow:0 14px 28px rgba(225,29,72,.32);min-height:56px;transition:transform .15s,opacity .2s}
+  .btn-primary:active{transform:scale(.97)}
+  .btn-primary:disabled{opacity:.55;box-shadow:none}
+  .btn-cancel{width:100%;border:0;background:transparent;color:var(--muted);font-size:14.5px;font-weight:850;
+    padding:14px;cursor:pointer}
+
+  /* ===== טאבלט ===== */
+  @media (min-width:700px){
+    .content{padding-inline:26px}
+    .tiles{grid-template-columns:repeat(3,1fr)}
+    .task-grid{grid-template-columns:repeat(2,1fr)}
+    .more-grid{grid-template-columns:repeat(2,1fr)}
+    .today-list{grid-template-columns:repeat(2,1fr)}
+  }
+
+  /* ===== מחשב: סרגל צד + לוח רחב ===== */
+  @media (min-width:900px){
+    .sidebar{display:flex;flex-direction:column;flex:0 0 284px;position:sticky;top:0;height:100dvh;
+      padding:28px 20px calc(22px + env(safe-area-inset-bottom));color:#fff;overflow-y:auto;
+      background:linear-gradient(180deg,var(--teal-dark),var(--teal) 68%,#12836f);
+      box-shadow:14px 0 38px rgba(11,79,74,.22)}
+    .side-logo{display:flex;align-items:center;gap:13px}
+    .side-logo .hero-logo{width:54px;height:54px;font-size:28px}
+    .side-logo h1{margin:0;font-size:23px;font-weight:900;line-height:1.2}
+    .side-date{margin:16px 2px 22px;font-size:13px;font-weight:750;line-height:1.75;opacity:.92}
+    .side-nav{display:grid;gap:7px}
+    .sidebar .nav-btn{flex:none;flex-direction:row;justify-content:flex-start;gap:13px;color:#d7f5ee;
+      font-size:16px;padding:14px 16px;border-radius:18px;min-height:54px;text-align:start}
+    .sidebar .nav-btn .nav-ico{font-size:22px}
+    .sidebar .nav-btn:hover{background:rgba(255,255,255,.12)}
+    .sidebar .nav-btn.active{background:#fff7ea;color:var(--teal-deep);box-shadow:0 10px 22px rgba(0,0,0,.16)}
+    .sidebar .nav-badge{position:static;margin-inline-start:auto;display:none}
+    .sidebar .nav-badge.show{display:inline-flex}
+    .side-add{margin-top:22px;border:0;border-radius:19px;padding:16px;font-size:16px;font-weight:900;cursor:pointer;
+      color:#fff;background:linear-gradient(135deg,var(--coral),var(--rose));
+      box-shadow:0 14px 28px rgba(225,29,72,.34);transition:transform .15s}
+    .side-add:active{transform:scale(.96)}
+    .side-group{margin-top:auto;padding-top:24px}
+    .side-group .pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);
+      border:1px solid rgba(255,255,255,.32);border-radius:16px;padding:12px 14px;font-size:12.5px;font-weight:800}
+    .side-group .pill strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .side-group .pill button{margin-inline-start:auto;background:none;border:0;color:#fde68a;
+      font-weight:900;text-decoration:underline;cursor:pointer;font-size:12.5px;padding:4px}
+    .bottom-nav{display:none}
+    .fab{display:none}
+    .content{padding:30px 34px 60px}
+    .hero{padding:32px 34px 28px}
+    .home-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+    .home-grid .section-head{margin-top:26px}
+    .tiles{grid-template-columns:repeat(4,1fr)}
+    .tile{min-height:158px;padding:22px}
+    .tile:hover{transform:translateY(-3px)}
+    .task-grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+    .more-grid{grid-template-columns:repeat(2,1fr)}
+    .sheet-bg{align-items:center;padding:24px}
+    .sheet{max-width:580px;border-radius:30px;padding:26px 28px 24px;animation:dialogIn .26s ease}
+    .grabber{display:none}
+    .modal{max-width:620px}
+    @keyframes dialogIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+  }
+  @media (min-width:1250px){
+    .tiles{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    .today-list{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
 </head>
-<body class="max-w-md mx-auto p-3 sm:p-4 min-h-screen pb-28 text-slate-800">
+<body>
+<div class="app-shell">
 
-  <!-- כותרת ראשית -->
-  <header class="bg-white rounded-3xl p-5 shadow-xs border border-slate-200/60 text-center mb-4 relative">
-    <span class="absolute top-3 left-3 text-[10px] bg-indigo-50 text-indigo-700 font-extrabold px-2.5 py-1 rounded-full border border-indigo-100">v1.1.3</span>
-    
-    <div class="w-16 h-16 bg-indigo-600 rounded-2xl mx-auto flex items-center justify-center text-3xl shadow-md mb-2.5 text-white">
-      📋
+  <!-- סרגל צד למחשב -->
+  <aside class="sidebar">
+    <div class="side-logo">
+      <div class="hero-logo">🏠</div>
+      <h1>המשימות<br>שלנו</h1>
     </div>
-
-    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight mb-1">המשימות שלנו</h1>
-    <div id="current-date" class="text-xs font-bold text-slate-500 mb-3"></div>
-    
-    <div class="inline-flex items-center gap-2 bg-slate-50 border border-slate-200/80 text-slate-700 text-xs px-4 py-1.5 rounded-full font-bold shadow-2xs mb-3">
-      <span>🔑 חשבון: <strong id="display-group-name" class="text-indigo-600">...</strong></span>
-      <button onclick="switchUserGroup()" class="text-[11px] text-indigo-600 hover:text-indigo-800 underline font-extrabold transition mr-1">החלף</button>
+    <div class="side-date" id="sidebar-date">טוען תאריך…</div>
+    <nav class="side-nav" aria-label="ניווט ראשי">
+      <button type="button" class="nav-btn active" data-nav="home" onclick="goScreen('home')"><span class="nav-ico">🏠</span>בית</button>
+      <button type="button" class="nav-btn" data-nav="tasks" onclick="goScreen('tasks')"><span class="nav-ico">✅</span>משימות<span class="nav-badge" data-badge="tasks"></span></button>
+      <button type="button" class="nav-btn" data-nav="dated" onclick="goScreen('dated')"><span class="nav-ico">📅</span>עם תאריך<span class="nav-badge" data-badge="dated"></span></button>
+      <button type="button" class="nav-btn" data-nav="completed" onclick="goScreen('completed')"><span class="nav-ico">✔️</span>הושלמו<span class="nav-badge" data-badge="completed"></span></button>
+      <button type="button" class="nav-btn" data-nav="more" onclick="goScreen('more')"><span class="nav-ico">⚙️</span>עוד</button>
+    </nav>
+    <button type="button" class="side-add" onclick="openAddSheet()">＋ משימה חדשה</button>
+    <div class="side-group">
+      <span class="pill">🔑 קוד קבוצה: <strong class="group-name">...</strong>
+        <button type="button" onclick="switchUserGroup()">החלף</button></span>
     </div>
+  </aside>
 
-    <div class="grid grid-cols-2 gap-2 mt-1">
-      <button onclick="installPWA()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-extrabold p-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
-        📲 התקן אפליקציה
-      </button>
-      <button onclick="openInstructionsModal()" class="bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 text-xs font-extrabold p-3 rounded-2xl border border-slate-200/80 transition flex items-center justify-center gap-1.5 cursor-pointer">
-        📖 הוראות שימוש
-      </button>
-    </div>
-  </header>
+  <main>
+    <div class="content">
+      <div class="status err" id="sync-error"></div>
 
-  <!-- באנר משימות להיום -->
-  <div id="today-banner" class="hidden bg-amber-50/90 border border-amber-200/80 rounded-3xl p-4 mb-4 shadow-xs">
-    <div class="flex items-center justify-between mb-2.5">
-      <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
-        ⭐ משימות להיום (<span id="today-date-text"></span>)
-      </span>
-      <span id="today-count" class="text-[11px] bg-amber-200/80 text-amber-900 px-2.5 py-0.5 rounded-full font-extrabold">0</span>
-    </div>
-    <div id="today-tasks-list" class="space-y-2"></div>
-  </div>
+      <!-- ===== מסך בית ===== -->
+      <section class="screen active" id="screen-home">
+        <header class="hero">
+          <div class="hero-top">
+            <div class="hero-logo">🏠</div>
+            <div>
+              <div class="greeting" id="home-greeting">שלום 👋</div>
+              <h1>המשימות שלנו</h1>
+              <div class="date-line" id="home-date">טוען תאריך…</div>
+            </div>
+            <button type="button" class="hero-group" onclick="goScreen('more')" title="קוד הקבוצה">🔑 <span class="group-name">...</span></button>
+          </div>
+          <div class="stats">
+            <button type="button" class="stat" onclick="goScreen('tasks')"><b id="stat-open">–</b><span>משימות פתוחות</span></button>
+            <button type="button" class="stat" onclick="document.getElementById('today-section').scrollIntoView({behavior:'smooth',block:'start'})"><b id="stat-today">–</b><span>להיום ⭐</span></button>
+            <button type="button" class="stat" onclick="goScreen('dated')"><b id="stat-dated">–</b><span>עם תאריך 📅</span></button>
+          </div>
+        </header>
 
-  <!-- טופס הוספת משימה -->
-  <section class="bg-white rounded-3xl p-5 shadow-xs border border-slate-200/60 mb-4">
-    <h2 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-      <span>➕</span> הוספת משימה חדשה
-    </h2>
-    
-    <div class="space-y-3.5">
-      <div>
-        <label class="block text-[11px] font-bold text-slate-600 mb-1">תיאור המשימה</label>
-        <input type="text" id="task-title" placeholder="מה צריך לעשות / לקנות?" class="w-full p-3.5 border border-slate-200 rounded-2xl text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition bg-slate-50/50 font-medium">
-      </div>
-      
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <div class="flex justify-between items-center mb-1">
-            <label class="block text-[11px] font-bold text-slate-600">קטגוריה ראשית</label>
-            <div class="flex gap-1.5 text-[10px]">
-              <button type="button" onclick="openAddModal('category')" class="text-indigo-600 font-extrabold hover:underline">+ הוסף</button>
-              <button type="button" onclick="openEditModal('category')" class="text-amber-600 font-extrabold hover:underline" title="ערוך">✏️</button>
-              <button type="button" onclick="openDeleteModal('category')" class="text-rose-500 font-extrabold hover:underline" title="מחק">🗑️</button>
+        <div class="section-head"><h2>מי אחראי?</h2><span class="sub">סינון מהיר של הבית</span></div>
+        <div class="assignee-row" id="home-assignee-bar"></div>
+
+        <div class="home-grid">
+          <div id="today-section">
+            <div class="section-head"><h2>⭐ משימות להיום</h2></div>
+            <div class="today-hero">
+              <h2 id="today-heading">היום</h2>
+              <div class="today-date" id="today-date-text"></div>
+              <div id="today-body"><div class="today-empty">טוען משימות…</div></div>
             </div>
           </div>
-          <select id="task-category" onchange="onCategorySelectChange()" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50/50 text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"></select>
+          <div>
+            <div class="section-head"><h2>📅 בקרוב</h2>
+              <span class="spacer"></span>
+              <button type="button" class="link-btn" onclick="goScreen('dated')">לכל המתוארכות ←</button></div>
+            <div class="panel"><div class="upcoming-list" id="upcoming-list">
+              <div class="friendly-empty">טוען…</div>
+            </div></div>
+          </div>
         </div>
 
-        <div>
-          <div class="flex justify-between items-center mb-1">
-            <label class="block text-[11px] font-bold text-slate-600">אחראי/ת</label>
-            <div class="flex gap-1.5 text-[10px]">
-              <button type="button" onclick="openAddModal('assignee')" class="text-indigo-600 font-extrabold hover:underline">+ הוסף</button>
-              <button type="button" onclick="openEditModal('assignee')" class="text-amber-600 font-extrabold hover:underline" title="ערוך">✏️</button>
-              <button type="button" onclick="openDeleteModal('assignee')" class="text-rose-500 font-extrabold hover:underline" title="מחק">🗑️</button>
+        <div class="section-head"><h2>הקטגוריות שלנו</h2><span class="sub">לחצו על אריח כדי לפתוח את הרשימה</span></div>
+        <div class="tiles" id="category-tiles"></div>
+      </section>
+
+      <!-- ===== מסך משימות ===== -->
+      <section class="screen" id="screen-tasks">
+        <div class="screen-head">
+          <h1>✅ משימות</h1>
+          <p id="tasks-subtitle">כל מה שעוד פתוח בבית</p>
+        </div>
+        <div class="filter-panel">
+          <div class="filter-title">קטגוריה ראשית</div>
+          <div class="chips" id="category-filter-bar"></div>
+          <div id="subcategory-filter-box" style="display:none">
+            <div class="filter-title">קטגוריה משנה / חנות</div>
+            <div class="chips" id="subcategory-filter-bar"></div>
+          </div>
+          <div class="filter-title">אחראי/ת</div>
+          <div class="chips" id="assignee-filter-bar"></div>
+        </div>
+        <div id="task-list"><div class="empty"><span class="big">⏳</span>טוען משימות…</div></div>
+      </section>
+
+      <!-- ===== מסך עם תאריך ===== -->
+      <section class="screen" id="screen-dated">
+        <div class="screen-head">
+          <h1>📅 עם תאריך עברי</h1>
+          <p id="dated-subtitle">ימי הולדת, אזכרות ואירועים — מהקרוב לרחוק</p>
+        </div>
+        <div class="filter-panel">
+          <div class="filter-title">אחראי/ת</div>
+          <div class="chips" id="dated-assignee-bar"></div>
+        </div>
+        <div id="dated-list"><div class="empty"><span class="big">⏳</span>טוען משימות…</div></div>
+      </section>
+
+      <!-- ===== מסך הושלמו ===== -->
+      <section class="screen" id="screen-completed">
+        <div class="screen-head">
+          <h1>✔️ הושלמו</h1>
+          <p id="completed-subtitle">כל הכבוד! כאן נמצאות המשימות שכבר סיימתם</p>
+        </div>
+        <div id="completed-list" style="margin-top:18px"><div class="empty"><span class="big">⏳</span>טוען משימות…</div></div>
+      </section>
+
+      <!-- ===== מסך עוד ===== -->
+      <section class="screen" id="screen-more">
+        <div class="screen-head">
+          <h1>⚙️ עוד</h1>
+          <p>קוד קבוצה, התקנה, הוראות וניהול הרשימות</p>
+        </div>
+        <div class="more-grid">
+          <div class="more-card">
+            <h2>🔑 קוד הקבוצה המשפחתי</h2>
+            <p>כל המכשירים עם אותו קוד רואים את אותה רשימה ומסונכרנים בזמן אמת.</p>
+            <div class="group-code-big group-name">...</div>
+            <button type="button" class="btn-wide" onclick="switchUserGroup()">החלף קוד קבוצה</button>
+            <p style="margin-top:13px">שימו לב: אין שם משתמש וסיסמה — כל מי שיודע את קוד הקבוצה יכול לראות ולשנות את הרשימה. בחרו קוד שלא קל לנחש.</p>
+          </div>
+          <div class="more-card">
+            <h2>📲 האפליקציה במסך הבית</h2>
+            <p>התקינו את האפליקציה למסך הבית כדי לפתוח אותה בלחיצה אחת, כמו אפליקציה רגילה.</p>
+            <button type="button" class="btn-wide warm" onclick="installPWA()">התקן אפליקציה</button>
+            <button type="button" class="btn-wide soft" onclick="openInstructions()">📖 הוראות שימוש</button>
+          </div>
+          <div class="more-card">
+            <h2>🗂️ קטגוריות</h2>
+            <p>הוסיפו קטגוריה, שנו שם או מחקו. שינוי שם מעדכן גם את המשימות הקיימות.</p>
+            <div class="manage-row">
+              <div><label class="lbl" for="manage-category">קטגוריה</label><select id="manage-category"></select></div>
+              <button type="button" class="icon-btn add" title="הוסף קטגוריה" onclick="addItem('category','manage-category')">+ הוסף</button>
+              <button type="button" class="icon-btn edit" title="שנה שם" onclick="renameItem('category','manage-category')">✏️</button>
+              <button type="button" class="icon-btn del" title="מחק" onclick="deleteItem('category','manage-category')">🗑️</button>
+            </div>
+            <div class="manage-row">
+              <div><label class="lbl" for="manage-assignee">אחראי/ת</label><select id="manage-assignee"></select></div>
+              <button type="button" class="icon-btn add" title="הוסף אחראי/ת" onclick="addItem('assignee','manage-assignee')">+ הוסף</button>
+              <button type="button" class="icon-btn edit" title="שנה שם" onclick="renameItem('assignee','manage-assignee')">✏️</button>
+              <button type="button" class="icon-btn del" title="מחק" onclick="deleteItem('assignee','manage-assignee')">🗑️</button>
             </div>
           </div>
-          <select id="task-assignee" onchange="onAssigneeSelectChange()" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50/50 text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"></select>
-        </div>
-      </div>
-
-      <div>
-        <div class="flex justify-between items-center mb-1">
-          <label class="block text-[11px] font-bold text-slate-600">קטגוריה משנה / חנות <span class="text-slate-400 font-normal">(רשות)</span></label>
-          <div class="flex gap-1.5 text-[10px]">
-            <button type="button" onclick="openAddModal('subcategory')" class="text-indigo-600 font-extrabold hover:underline">+ הוסף</button>
-            <button type="button" onclick="openEditModal('subcategory')" class="text-amber-600 font-extrabold hover:underline" title="ערוך">✏️</button>
-            <button type="button" onclick="openDeleteModal('subcategory')" class="text-rose-500 font-extrabold hover:underline" title="מחק">🗑️</button>
+          <div class="more-card">
+            <h2>🏪 חנויות ותתי־קטגוריות</h2>
+            <p>בחרו קטגוריה ראשית, ואז הוסיפו או ערכו את החנויות / תתי־הקטגוריות שלה.</p>
+            <div class="field" style="margin-top:13px">
+              <label class="lbl" for="manage-parent-category" style="margin-bottom:6px">קטגוריה ראשית</label>
+              <select id="manage-parent-category" onchange="onManageParentChange()"></select>
+            </div>
+            <div class="manage-row" style="margin-top:4px">
+              <div><label class="lbl" for="manage-subcategory">חנות / תת־קטגוריה</label><select id="manage-subcategory"></select></div>
+              <button type="button" class="icon-btn add" title="הוסף חנות" onclick="addItem('subcategory','manage-subcategory')">+ הוסף</button>
+              <button type="button" class="icon-btn edit" title="שנה שם" onclick="renameItem('subcategory','manage-subcategory')">✏️</button>
+              <button type="button" class="icon-btn del" title="מחק" onclick="deleteItem('subcategory','manage-subcategory')">🗑️</button>
+            </div>
           </div>
         </div>
-        <select id="task-subcategory" onchange="onSubcategorySelectChange()" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50/50 text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"></select>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- ניווט תחתון לנייד -->
+<nav class="bottom-nav" aria-label="ניווט ראשי">
+  <button type="button" class="nav-btn active" data-nav="home" onclick="goScreen('home')"><span class="nav-ico">🏠</span>בית</button>
+  <button type="button" class="nav-btn" data-nav="tasks" onclick="goScreen('tasks')"><span class="nav-ico">✅</span>משימות<span class="nav-badge" data-badge="tasks"></span></button>
+  <button type="button" class="nav-btn" data-nav="dated" onclick="goScreen('dated')"><span class="nav-ico">📅</span>עם תאריך<span class="nav-badge" data-badge="dated"></span></button>
+  <button type="button" class="nav-btn" data-nav="completed" onclick="goScreen('completed')"><span class="nav-ico">✔️</span>הושלמו<span class="nav-badge" data-badge="completed"></span></button>
+  <button type="button" class="nav-btn" data-nav="more" onclick="goScreen('more')"><span class="nav-ico">⚙️</span>עוד</button>
+</nav>
+
+<button type="button" class="fab" onclick="openAddSheet()"><span class="plus">+</span> משימה חדשה</button>
+
+<!-- גיליון הוספה / עריכה -->
+<div class="sheet-bg" id="form-sheet-bg" onclick="if(event.target===this)closeFormSheet()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="form-title">
+    <div class="grabber"></div>
+    <h2 id="form-title">➕ משימה חדשה</h2>
+    <div class="field">
+      <label class="lbl" for="task-title" style="margin-bottom:7px">תיאור המשימה</label>
+      <input type="text" id="task-title" placeholder="מה צריך לעשות / לקנות?" autocomplete="off">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <div class="field-head"><label class="lbl" for="task-category">קטגוריה ראשית</label>
+          <div class="mini-btns">
+            <button type="button" class="mini-add" onclick="addItem('category')">+ הוסף</button>
+            <button type="button" class="mini-edit" title="ערוך" onclick="renameItem('category')">✏️</button>
+            <button type="button" class="mini-del" title="מחק" onclick="deleteItem('category')">🗑️</button>
+          </div></div>
+        <select id="task-category" onchange="onCategoryChange()"></select>
       </div>
-
-      <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/80 space-y-3">
-        <label class="flex items-center justify-between cursor-pointer">
-          <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-            📅 הגדר תאריך עברי למשימה
-          </span>
-          <input type="checkbox" id="task-enable-date" onchange="onDateSwitchChange()" class="w-4 h-4 text-indigo-600 rounded-md cursor-pointer accent-indigo-600">
-        </label>
-
-        <div id="task-date-picker-box" class="hidden grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70">
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">יום</label>
-            <select id="task-heb-day" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-bold"></select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">חודש</label>
-            <select id="task-heb-month" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-bold"></select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 mb-1">שנה</label>
-            <select id="task-heb-year" class="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-bold"></select>
-          </div>
-        </div>
+      <div class="field">
+        <div class="field-head"><label class="lbl" for="task-assignee">אחראי/ת</label>
+          <div class="mini-btns">
+            <button type="button" class="mini-add" onclick="addItem('assignee')">+ הוסף</button>
+            <button type="button" class="mini-edit" title="ערוך" onclick="renameItem('assignee')">✏️</button>
+            <button type="button" class="mini-del" title="מחק" onclick="deleteItem('assignee')">🗑️</button>
+          </div></div>
+        <select id="task-assignee" onchange="onAssigneeChange()"></select>
       </div>
-
-      <button onclick="addTask()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold py-3.5 rounded-2xl text-sm transition shadow-sm cursor-pointer mt-1">
-        הוסף משימה לרשימה
-      </button>
     </div>
-  </section>
-
-  <!-- סרגלי סינון -->
-  <div class="bg-white rounded-3xl p-3.5 shadow-xs border border-slate-200/60 mb-4 space-y-3">
-    <div class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">סינון משימות</div>
-    
-    <div>
-      <div class="text-[10px] font-bold text-slate-500 mb-1.5">קטגוריה ראשית:</div>
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="category-filter-bar"></div>
+    <div class="field">
+      <div class="field-head"><label class="lbl" for="task-subcategory">קטגוריה משנה / חנות (רשות)</label>
+        <div class="mini-btns">
+          <button type="button" class="mini-add" onclick="addItem('subcategory')">+ הוסף</button>
+          <button type="button" class="mini-edit" title="ערוך" onclick="renameItem('subcategory')">✏️</button>
+          <button type="button" class="mini-del" title="מחק" onclick="deleteItem('subcategory')">🗑️</button>
+        </div></div>
+      <select id="task-subcategory" onchange="onSubcategoryChange()"></select>
     </div>
-
-    <div class="pt-2 border-t border-slate-100">
-      <div class="text-[10px] font-bold text-slate-500 mb-1.5">אחראי/ת:</div>
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="assignee-filter-bar"></div>
+    <div class="date-box">
+      <label class="date-toggle"><span>📅 הגדר תאריך עברי למשימה</span>
+        <input type="checkbox" id="task-enable-date" onchange="onDateToggle()"></label>
+      <div class="date-grid" id="task-date-picker-box">
+        <div><label class="lbl" for="task-heb-day">יום</label><select id="task-heb-day"></select></div>
+        <div><label class="lbl" for="task-heb-month">חודש</label><select id="task-heb-month"></select></div>
+        <div><label class="lbl" for="task-heb-year">שנה</label><select id="task-heb-year"></select></div>
+      </div>
     </div>
-
-    <div id="subcategory-filter-bar" class="hidden pt-2 border-t border-slate-100">
-      <div class="text-[10px] font-bold text-slate-500 mb-1.5">תת-קטגוריה / חנות:</div>
-      <div id="subcategory-filter-buttons" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-    </div>
+    <button type="button" class="btn-primary" id="submit-btn" onclick="submitTask()" disabled>טוען נתונים…</button>
+    <button type="button" class="btn-cancel" onclick="closeFormSheet()">ביטול</button>
   </div>
+</div>
 
-  <!-- רשימת המשימות -->
-  <main id="tasks-container" class="space-y-3"></main>
-
-  <!-- מודאל הוראות שימוש מעודכן -->
-  <div id="instructions-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-        <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">📖 הוראות שימוש באפליקציה</h3>
-        <button onclick="closeInstructionsModal()" class="text-slate-400 hover:text-slate-600 font-extrabold text-sm cursor-pointer">✕</button>
-      </div>
-
-      <div class="space-y-3 text-xs text-slate-600 leading-relaxed font-medium">
-        <div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-100 space-y-2">
-          <strong class="text-indigo-900 block">✨ הוספת משימה:</strong>
-          • הזן תיאור, בחר קטגוריה ואחראי/ת.<br>
-          • ניתן לסמן תאריך עברי מדויק כדי שהמשימה תופיע אוטומטית בבאנר "משימות להיום".
-        </div>
-
-        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/70 space-y-2">
-          <strong class="text-slate-900 block">🗂️ ניהול קטגוריות ותתי-קטגוריות:</strong>
-          • אפשר להוסיף, לערוך או למחוק קטגוריות ותתי-קטגוריות (למשל חנויות ספציפיות לקניות) באמצעות כפתורי הקיצור הקטנים ליד השדות.
-        </div>
-
-        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/70 space-y-2">
-          <strong class="text-slate-900 block">👥 סינון וסנכרון משפחתי:</strong>
-          • השתמש בסרגלי הסינון כדי לראות משימות לפי קטגוריה או לפי אחראי/ת.<br>
-          • כל הנתונים מסתנכרנים אוטומטית בענן לפי קוד הקבוצה המוגדר בראש העמוד.
-        </div>
-      </div>
-
-      <button onclick="closeInstructionsModal()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-2xl text-xs transition cursor-pointer">הבנתי, תודה!</button>
-    </div>
+<!-- הוראות -->
+<div class="sheet-bg" id="instructions-modal" onclick="if(event.target===this)closeInstructions()">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>📖 הוראות שימוש</h3>
+    <p><b>🏠 בית:</b> במסך הבית רואים את המשימות להיום, מה מתקרב, ואריחים לכל קטגוריה. לחיצה על אריח פותחת את הרשימה שלו. למעלה אפשר לסנן לפי אחראי/ת.</p>
+    <p><b>✨ הוספת משימה:</b> לחצו על כפתור ״+ משימה חדשה״, הזינו תיאור, בחרו קטגוריה ואחראי/ת, ואפשר גם חנות/תת־קטגוריה. אפשר לסמן תאריך עברי מדויק (לימי הולדת, אזכרות ואירועים) כדי שהמשימה תופיע אוטומטית ב״משימות להיום״.</p>
+    <p><b>✅ משימות:</b> כל המשימות הפתוחות, עם סינון לפי קטגוריה, חנות או אחראי/ת. כשנבחרת קטגוריה עם חנויות, המשימות מקובצות לפי חנות כמו רשימת קניות.</p>
+    <p><b>📅 עם תאריך:</b> המשימות עם התאריך העברי, ממוינות מהקרוב לרחוק.</p>
+    <p><b>✔️ השלמה, עריכה ומחיקה:</b> לחיצה על העיגול משלימה משימה ומעבירה אותה למסך ״הושלמו״, שם אפשר גם להחזיר אותה. ✏️ עורך משימה, 🗑️ מוחק אותה. משימה שנתית עם תאריך עברי מתחדשת אוטומטית לשנה הבאה לאחר השלמתה.</p>
+    <p><b>⚙️ התאמה אישית:</b> במסך ״עוד״, וגם בכפתורים הקטנים + הוסף / ✏️ / 🗑️ ליד השדות בטופס, אפשר להוסיף, לשנות שם ולמחוק קטגוריות, תתי־קטגוריות/חנויות ואחראים.</p>
+    <p><b>☁️ סנכרון משפחתי:</b> כל הנתונים נשמרים בענן ומסונכרנים בזמן אמת בין מכשירים. כדי לראות את אותה רשימה, הזינו את אותו קוד קבוצה (במסך ״עוד״) בכל מכשיר. שימו לב: כל מי שיודע את קוד הקבוצה יכול לראות ולשנות את הרשימה — בחרו קוד שלא קל לנחש.</p>
+    <p><b>📲 התקנה:</b> במסך ״עוד״ לחצו ״התקן אפליקציה״ כדי להוסיף את האפליקציה למסך הבית.</p>
+    <button type="button" class="btn-primary" onclick="closeInstructions()">הבנתי, תודה!</button>
   </div>
-
-  <!-- מודאל הוספה -->
-  <div id="add-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl space-y-4">
-      <h3 id="add-modal-title" class="text-sm font-extrabold text-slate-800"></h3>
-      <div>
-        <label class="block text-xs font-bold text-slate-500 mb-1.5">בחר אימוג'י:</label>
-        <div id="emoji-picker" class="flex flex-wrap gap-2 p-2.5 bg-slate-50 rounded-2xl border border-slate-100 max-h-28 overflow-y-auto"></div>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-500 mb-1.5">שם:</label>
-        <input type="text" id="add-modal-input" class="w-full p-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500 font-medium">
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeAddModal()" class="px-4 py-2.5 text-xs font-extrabold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition cursor-pointer">ביטול</button>
-        <button onclick="confirmAddModal()" class="px-5 py-2.5 text-xs font-extrabold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition cursor-pointer">אישור</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- מודאל עריכה -->
-  <div id="edit-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl space-y-4">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-        <h3 id="edit-modal-title" class="text-sm font-extrabold text-slate-800">עריכת פריטים:</h3>
-        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 font-extrabold text-sm cursor-pointer">✕</button>
-      </div>
-      <div id="edit-modal-list" class="space-y-2.5 max-h-60 overflow-y-auto pt-1"></div>
-      <div class="flex justify-end pt-2 border-t border-slate-100">
-        <button onclick="closeEditModal()" class="px-4 py-2 text-xs font-extrabold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition cursor-pointer">סגור</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- מודאל מחיקה -->
-  <div id="delete-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-xl space-y-4">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-        <h3 id="delete-modal-title" class="text-sm font-extrabold text-slate-800">לחץ על מה שברצונך למחוק:</h3>
-        <button onclick="closeDeleteModal()" class="text-slate-400 hover:text-slate-600 font-extrabold text-sm cursor-pointer">✕</button>
-      </div>
-      <div id="delete-modal-list" class="space-y-2 max-h-60 overflow-y-auto pt-1"></div>
-      <div class="flex justify-end pt-2 border-t border-slate-100">
-        <button onclick="closeDeleteModal()" class="px-4 py-2 text-xs font-extrabold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition cursor-pointer">סגור</button>
-      </div>
-    </div>
-  </div>
+</div>
 
 <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      const swCode = `self.addEventListener('fetch', (e) => {});`;
-      const blob = new Blob([swCode], { type: 'text/javascript' });
-      const swUrl = URL.createObjectURL(blob);
-      navigator.serviceWorker.register(swUrl).catch(() => {});
-    });
-  }
+"use strict";
+/* ===== חיבור Firebase — אותו פרויקט כמו האפליקציה הישנה ===== */
+const firebaseConfig = {
+  authDomain: "my-tasks-app-3e4da.firebaseapp.com",
+  projectId: "my-tasks-app-3e4da",
+  storageBucket: "my-tasks-app-3e4da.firebasestorage.app",
+  messagingSenderId: "1002745919988",
+  appId: "1:1002745919988:web:6ecf90c2bacab4ee5e61a1"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
 
-  let deferredPrompt;
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
+/* ===== תאריך עברי ===== */
+const HEBREW_DAYS = ["", "א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ז׳","ח׳","ט׳","י׳",
+  "י״א","י״ב","י״ג","י״ד","ט״ו","ט״ז","י״ז","י״ח","י״ט","כ׳",
+  "כ״א","כ״ב","כ״ג","כ״ד","כ״ה","כ״ו","כ״ז","כ״ח","כ״ט","ל׳"];
+const HEBREW_MONTHS = [
+  {name:"תשרי",code:1},{name:"חשוון",code:2},{name:"כסלו",code:3},{name:"טבת",code:4},
+  {name:"שבט",code:5},{name:"אדר",code:6},{name:"אדר א׳",code:6.1},{name:"אדר ב׳",code:6.2},
+  {name:"ניסן",code:7},{name:"אייר",code:8},{name:"סיוון",code:9},{name:"תמוז",code:10},
+  {name:"אב",code:11},{name:"אלול",code:12}
+];
+const HEBREW_YEARS = [
+  {num:5785,text:"תשפ״ה"},{num:5786,text:"תשפ״ו"},{num:5787,text:"תשפ״ז"},
+  {num:5788,text:"תשפ״ח"},{num:5789,text:"תשפ״ט"},{num:5790,text:"תש״צ"},
+  {num:5791,text:"תשצ״א"},{num:5792,text:"תשצ״ב"},{num:5793,text:"תשצ״ג"},
+  {num:5794,text:"תשצ״ד"},{num:5795,text:"תשצ״ה"}
+];
+function hebrewYearText(y){ const o=HEBREW_YEARS.find(v=>v.num===y); return o?o.text:String(y); }
+function monthByCode(code){ return HEBREW_MONTHS.find(m=>m.code===code) || HEBREW_MONTHS[0]; }
+function hebrewDisplay(day,monthCode,year){
+  return HEBREW_DAYS[day] + " ב" + monthByCode(monthCode).name + " " + hebrewYearText(year);
+}
+function hebrewSortKey(day,monthCode,year){ return Math.floor(year*10000 + monthCode*100 + day); }
+function getTodayHebrew(){
+  try{
+    const parts = new Intl.DateTimeFormat("he-IL-u-ca-hebrew",{day:"numeric",month:"long",year:"numeric"}).formatToParts(new Date());
+    let day=1, monthName="תשרי", year=5787;
+    for(const p of parts){
+      if(p.type==="day") day=parseInt(p.value,10);
+      if(p.type==="month") monthName=p.value;
+      if(p.type==="year") year=parseInt(p.value,10);
+    }
+    const norm = s => s.replace(/[׳']/g,"").trim();
+    const sorted = [...HEBREW_MONTHS].sort((a,b)=>b.name.length-a.name.length);
+    const matched = sorted.find(m=>norm(monthName).includes(norm(m.name))) || HEBREW_MONTHS[0];
+    return {day, monthCode:matched.code, year,
+      display: hebrewDisplay(day,matched.code,year),
+      sortKey: hebrewSortKey(day,matched.code,year)};
+  }catch(e){
+    return {day:1,monthCode:1,year:5787,display:hebrewDisplay(1,1,5787),sortKey:hebrewSortKey(1,1,5787)};
+  }
+}
+const todayHeb = getTodayHebrew();
+function greetingText(){
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return "בוקר טוב ☀️";
+  if (h >= 12 && h < 17) return "צהריים טובים 🌤️";
+  if (h >= 17 && h < 22) return "ערב טוב 🌆";
+  return "לילה טוב 🌙";
+}
+(function initHeaderDates(){
+  const greg = new Date().toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const line = greg + " | " + todayHeb.display;
+  document.getElementById("home-date").textContent = line;
+  document.getElementById("sidebar-date").textContent = line;
+  document.getElementById("home-greeting").textContent = greetingText();
+  document.getElementById("today-date-text").textContent = todayHeb.display + " · " + greg;
+})();
+
+/* ===== מצב ===== */
+const DEFAULT_CATEGORIES = ["🛒 קניות","🏠 מטלות בית","⏰ תזכורות"];
+const DEFAULT_ASSIGNEES = ["👫 שנינו","👨 יוסי","👩 אסתי"];
+let categories = [...DEFAULT_CATEGORIES];
+let assignees = [...DEFAULT_ASSIGNEES];
+let subcategories = [];
+let tasks = [];
+let activeCategory = "הכל";
+let activeAssignee = "הכל";
+let activeSubcategory = "הכל";
+let editingTaskId = null;
+let dataLoaded = false;
+let unsubscribe = null;
+let currentScreen = "home";
+
+let userGroup = localStorage.getItem("app_userGroup");
+if (!userGroup) {
+  userGroup = prompt("הכנס שם משתמש / קוד משפחתי (למשל: ctorza):");
+  if (userGroup && userGroup.trim()) {
+    userGroup = userGroup.trim().toLowerCase();
+    localStorage.setItem("app_userGroup", userGroup);
+  } else {
+    userGroup = "default";
+  }
+}
+function setGroupLabels(){
+  document.querySelectorAll(".group-name").forEach(el => el.textContent = userGroup);
+}
+setGroupLabels();
+
+function switchUserGroup(){
+  const g = prompt("הכנס קוד משפחתי חדש להתחברות:", userGroup);
+  if (g && g.trim()) {
+    userGroup = g.trim().toLowerCase();
+    localStorage.setItem("app_userGroup", userGroup);
+    setGroupLabels();
+    listenToCloudData();
+  }
+}
+
+/* ===== ניווט בין מסכים ===== */
+function goScreen(name){
+  currentScreen = name;
+  document.querySelectorAll(".screen").forEach(s =>
+    s.classList.toggle("active", s.id === "screen-" + name));
+  document.querySelectorAll("[data-nav]").forEach(b =>
+    b.classList.toggle("active", b.dataset.nav === name));
+  window.scrollTo({top:0, behavior:"instant"});
+}
+function openCategory(cat){
+  activeCategory = cat;
+  activeSubcategory = "הכל";
+  renderAll();
+  goScreen("tasks");
+}
+
+/* ===== סנכרון ענן ===== */
+function listenToCloudData(){
+  if (unsubscribe) unsubscribe();
+  dataLoaded = false;
+  updateSubmitState();
+  unsubscribe = db.collection("user_groups").doc(userGroup).onSnapshot(doc => {
+    document.getElementById("sync-error").classList.remove("show");
+    if (doc.exists) {
+      const data = doc.data() || {};
+      categories = Array.isArray(data.categories) && data.categories.length ? data.categories : [...DEFAULT_CATEGORIES];
+      assignees = Array.isArray(data.assignees) && data.assignees.length ? data.assignees : [...DEFAULT_ASSIGNEES];
+      subcategories = Array.isArray(data.subcategories) ? data.subcategories : [];
+      tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      dataLoaded = true;
+    } else {
+      categories = [...DEFAULT_CATEGORIES];
+      assignees = [...DEFAULT_ASSIGNEES];
+      subcategories = [];
+      tasks = [];
+      dataLoaded = true;
+      saveDataCloud();
+    }
+    refreshAll();
+  }, err => {
+    const e = document.getElementById("sync-error");
+    e.textContent = "⚠️ לא הצלחנו להתחבר לענן. בדקו את החיבור לאינטרנט ונסו לרענן את הדף.";
+    e.classList.add("show");
   });
+}
+function saveDataCloud(){
+  if (!dataLoaded) return;
+  db.collection("user_groups").doc(userGroup)
+    .set({categories, assignees, subcategories, tasks}, {merge:true})
+    .catch(() => {
+      const e = document.getElementById("sync-error");
+      e.textContent = "⚠️ השמירה בענן נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.";
+      e.classList.add("show");
+    });
+}
+function updateSubmitState(){
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = !dataLoaded;
+  btn.textContent = !dataLoaded ? "טוען נתונים…" :
+    (editingTaskId ? "💾 שמור שינויים" : "הוסף משימה לרשימה");
+}
 
-  async function installPWA() {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') deferredPrompt = null;
-      return;
-    }
-    alert('כדי להתקין את האפליקציה, לחץ על שלוש הנקודות ⋮ בדפדפן הרגיל ובחר ב-"התקן אפליקציה" או "הוסף למסך הבית".');
-  }
+/* ===== רשימות נפתחות בטופס ===== */
+function fillSelect(id, options, keepValue){
+  const sel = document.getElementById(id);
+  if (!sel) return null;
+  const prev = keepValue !== undefined ? keepValue : sel.value;
+  sel.innerHTML = "";
+  options.forEach(o => sel.appendChild(new Option(o.label, o.value)));
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  return sel;
+}
+function updateCategoryDropdown(keep){
+  fillSelect("task-category", [
+    ...categories.map(c => ({label:c, value:c})),
+    {label:"➕ הוסף קטגוריה חדשה...", value:"__ADD__"},
+    {label:"✏️ ערוך קטגוריות...", value:"__EDIT__"},
+    {label:"🗑️ מחק קטגוריה...", value:"__DEL__"}
+  ], keep);
+}
+function updateAssigneeDropdown(keep){
+  fillSelect("task-assignee", [
+    ...assignees.map(a => ({label:a, value:a})),
+    {label:"➕ הוסף אחראי/ת...", value:"__ADD__"},
+    {label:"✏️ ערוך אחראים...", value:"__EDIT__"},
+    {label:"🗑️ מחק אחראי/ת...", value:"__DEL__"}
+  ], keep);
+}
+function updateSubcategoryDropdown(keep){
+  const cat = document.getElementById("task-category").value;
+  const subs = subcategories.filter(s => s.parentCategory === cat);
+  fillSelect("task-subcategory", [
+    {label:"כללי (ללא קטגוריה נוספת)", value:"כללי"},
+    ...subs.map(s => ({label:s.name, value:s.name})),
+    {label:"➕ הוסף תת-קטגוריה...", value:"__ADD__"},
+    {label:"✏️ ערוך תת-קטגוריות...", value:"__EDIT__"},
+    {label:"🗑️ מחק תת-קטגוריה...", value:"__DEL__"}
+  ], keep);
+}
+function handleSpecial(selectId, type, restore){
+  const v = document.getElementById(selectId).value;
+  if (v === "__ADD__") { restore(); addItem(type); return true; }
+  if (v === "__EDIT__") { restore(); renameItem(type); return true; }
+  if (v === "__DEL__") { restore(); deleteItem(type); return true; }
+  return false;
+}
+function onCategoryChange(){
+  if (handleSpecial("task-category","category",()=>updateCategoryDropdown(categories[0]))) return;
+  updateSubcategoryDropdown("כללי");
+}
+function onAssigneeChange(){
+  handleSpecial("task-assignee","assignee",()=>updateAssigneeDropdown(assignees[0]));
+}
+function onSubcategoryChange(){
+  handleSpecial("task-subcategory","subcategory",()=>updateSubcategoryDropdown("כללי"));
+}
 
-  function openInstructionsModal() {
-    document.getElementById('instructions-modal').classList.remove('hidden');
+/* ===== ניהול קטגוריות / תתי-קטגוריות / אחראים ===== */
+const TYPE_LABEL = {category:"קטגוריה", assignee:"אחראי/ת", subcategory:"תת-קטגוריה / חנות"};
+function sourceSelectId(type, sourceId){
+  if (sourceId) return sourceId;
+  return type === "category" ? "task-category" :
+         type === "assignee" ? "task-assignee" : "task-subcategory";
+}
+function selectedValue(type, sourceId){
+  const el = document.getElementById(sourceSelectId(type, sourceId));
+  return el ? el.value : "";
+}
+function parentCategoryFor(sourceId){
+  return sourceId === "manage-subcategory"
+    ? document.getElementById("manage-parent-category").value
+    : document.getElementById("task-category").value;
+}
+function populateManage(override){
+  override = override || {};
+  const prevCat = override.category ?? document.getElementById("manage-category").value;
+  const prevAss = override.assignee ?? document.getElementById("manage-assignee").value;
+  const prevParent = override.parent ?? document.getElementById("manage-parent-category").value;
+  const prevSub = override.subcategory ?? document.getElementById("manage-subcategory").value;
+  fillSelect("manage-category", categories.map(c => ({label:c, value:c})), prevCat);
+  fillSelect("manage-assignee", assignees.map(a => ({label:a, value:a})), prevAss);
+  fillSelect("manage-parent-category", categories.map(c => ({label:c, value:c})), prevParent);
+  const parent = document.getElementById("manage-parent-category").value;
+  const subs = subcategories.filter(s => s.parentCategory === parent);
+  fillSelect("manage-subcategory",
+    subs.length ? subs.map(s => ({label:s.name, value:s.name}))
+                : [{label:"(אין חנויות בקטגוריה זו)", value:"כללי"}],
+    prevSub);
+}
+function onManageParentChange(){ populateManage({subcategory:"כללי"}); }
+function afterManage(type, value, parentCategory){
+  if (type === "category") {
+    updateCategoryDropdown(value && categories.includes(value) ? value : categories[0]);
+    updateSubcategoryDropdown("כללי");
+    populateManage({category:value, parent:parentCategory || value, subcategory:"כללי"});
+  } else if (type === "assignee") {
+    updateAssigneeDropdown(value && assignees.includes(value) ? value : assignees[0]);
+    populateManage({assignee:value});
+  } else {
+    if (document.getElementById("task-category").value === parentCategory)
+      updateSubcategoryDropdown(value || "כללי");
+    populateManage({parent:parentCategory, subcategory:value});
   }
-  function closeInstructionsModal() {
-    document.getElementById('instructions-modal').classList.add('hidden');
+  renderAll();
+}
+function addItem(type, sourceId){
+  if (!dataLoaded) return alert("עדיין טוענים נתונים, נסו שוב בעוד רגע");
+  const parentCategory = type === "subcategory" ? parentCategoryFor(sourceId) : null;
+  let hint = "הזינו שם חדש עבור " + TYPE_LABEL[type] + " (אפשר להוסיף אימוג׳י בהתחלה):";
+  if (type === "subcategory") hint = "הזינו שם חנות / תת-קטגוריה חדשה עבור \"" + parentCategory + "\":";
+  const val = (prompt(hint) || "").trim();
+  if (!val) return;
+  if (type === "category") {
+    if (!categories.includes(val)) categories.push(val);
+  } else if (type === "assignee") {
+    if (!assignees.includes(val)) assignees.push(val);
+  } else {
+    if (!subcategories.some(s => s.name === val && s.parentCategory === parentCategory))
+      subcategories.push({id: Date.now().toString(), name: val, parentCategory});
   }
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyDLs89sfyIr-6aBT4A_OcXOVhLLeauWOR0",
-    authDomain: "my-tasks-app-3e4da.firebaseapp.com",
-    projectId: "my-tasks-app-3e4da",
-    storageBucket: "my-tasks-app-3e4da.firebasestorage.app",
-    messagingSenderId: "1002745919988",
-    appId: "1:1002745919988:web:6ecf90c2bacab4ee5e61a1"
+  saveDataCloud();
+  afterManage(type, val, parentCategory);
+}
+function renameItem(type, sourceId){
+  if (!dataLoaded) return alert("עדיין טוענים נתונים, נסו שוב בעוד רגע");
+  const oldName = selectedValue(type, sourceId);
+  if (!oldName || oldName === "כללי" || oldName.startsWith("__"))
+    return alert("בחרו תחילה " + TYPE_LABEL[type] + " מהרשימה, ואז לחצו ✏️");
+  const parentCategory = type === "subcategory" ? parentCategoryFor(sourceId) : null;
+  const newName = (prompt("שם חדש עבור \"" + oldName + "\":", oldName) || "").trim();
+  if (!newName || newName === oldName) return;
+  if (type === "category") {
+    categories = categories.map(c => c === oldName ? newName : c);
+    subcategories = subcategories.map(s => s.parentCategory === oldName ? {...s, parentCategory:newName} : s);
+    tasks = tasks.map(t => t.category === oldName ? {...t, category:newName} : t);
+    if (activeCategory === oldName) activeCategory = newName;
+  } else if (type === "assignee") {
+    assignees = assignees.map(a => a === oldName ? newName : a);
+    tasks = tasks.map(t => t.assignee === oldName ? {...t, assignee:newName} : t);
+    if (activeAssignee === oldName) activeAssignee = newName;
+  } else {
+    subcategories = subcategories.map(s =>
+      (s.name === oldName && s.parentCategory === parentCategory) ? {...s, name:newName} : s);
+    tasks = tasks.map(t =>
+      (t.subcategory === oldName && t.category === parentCategory) ? {...t, subcategory:newName} : t);
+    if (activeSubcategory === oldName) activeSubcategory = newName;
+  }
+  saveDataCloud();
+  afterManage(type, newName, type === "category" ? newName : parentCategory);
+}
+function deleteItem(type, sourceId){
+  if (!dataLoaded) return alert("עדיין טוענים נתונים, נסו שוב בעוד רגע");
+  const name = selectedValue(type, sourceId);
+  if (!name || name === "כללי" || name.startsWith("__"))
+    return alert("בחרו תחילה " + TYPE_LABEL[type] + " מהרשימה, ואז לחצו 🗑️");
+  if (type !== "subcategory" && (type === "category" ? categories : assignees).length <= 1)
+    return alert("אי אפשר למחוק את הפריט האחרון ברשימה");
+  if (!confirm("למחוק את \"" + name + "\"?")) return;
+  const parentCategory = type === "subcategory" ? parentCategoryFor(sourceId) : null;
+  if (type === "category") {
+    categories = categories.filter(c => c !== name);
+    if (activeCategory === name) activeCategory = "הכל";
+  } else if (type === "assignee") {
+    assignees = assignees.filter(a => a !== name);
+    if (activeAssignee === name) activeAssignee = "הכל";
+  } else {
+    subcategories = subcategories.filter(s => !(s.name === name && s.parentCategory === parentCategory));
+    if (activeSubcategory === name) activeSubcategory = "הכל";
+  }
+  saveDataCloud();
+  afterManage(type, null, parentCategory);
+}
+/* ===== עזרי תצוגה ===== */
+const CAT_PALETTES = [
+  ["#0f766e","#14b8a6"], ["#d97706","#f59e0b"], ["#e11d48","#fb7185"],
+  ["#7c3aed","#a78bfa"], ["#0369a1","#38bdf8"], ["#15803d","#4ade80"],
+  ["#c2410c","#fb923c"], ["#be185d","#f472b6"]
+];
+function paletteFor(category){
+  const idx = categories.indexOf(category);
+  if (idx >= 0) return CAT_PALETTES[idx % CAT_PALETTES.length];
+  let h = 0;
+  for (const ch of String(category || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return CAT_PALETTES[h % CAT_PALETTES.length];
+}
+function accentFor(category){ return paletteFor(category)[0]; }
+function splitEmojiName(s){
+  const str = String(s || "").trim();
+  const m = str.match(/^(\S+)\s+(.+)$/);
+  if (m && !/[\u0590-\u05FF]/.test(m[1])) return {emoji:m[1], name:m[2]};
+  return {emoji:"🏷️", name:str};
+}
+function esc(s){
+  return String(s ?? "").replace(/[&<>\"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function openTasks(){ return tasks.filter(t => !t.completed); }
+function byAssignee(list){
+  return activeAssignee === "הכל" ? list : list.filter(t => t.assignee === activeAssignee);
+}
+function isTodayTask(t){
+  return !t.completed && t.hebDay === todayHeb.day &&
+    t.hebMonth === todayHeb.monthCode && t.hebYear === todayHeb.year;
+}
+function datedSorted(list){
+  return list.filter(t => t.hebrewSortKey)
+    .slice().sort((a,b) => a.hebrewSortKey - b.hebrewSortKey);
+}
+function proximity(t){
+  if (!t.hebrewSortKey) return null;
+  if (t.hebrewSortKey === todayHeb.sortKey) return {key:"today", label:"⭐ היום", cls:"prox-today"};
+  if (t.hebrewSortKey < todayHeb.sortKey) return {key:"past", label:"עבר התאריך", cls:"prox-past"};
+  const monthsDiff = (t.hebYear - todayHeb.year) * 12 + (t.hebMonth - todayHeb.monthCode);
+  if (monthsDiff <= 1) return {key:"soon", label:"🔜 קרוב", cls:"prox-soon"};
+  return {key:"later", label:"מתוכנן", cls:"date"};
+}
+function chipBtn(text, active, cls, onClick){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip" + (active ? " " + cls : "");
+  b.textContent = text;
+  b.onclick = onClick;
+  return b;
+}
+function renderAssigneeChips(containerId){
+  const bar = document.getElementById(containerId);
+  bar.innerHTML = "";
+  bar.appendChild(chipBtn("הכל", activeAssignee === "הכל", "active-ass",
+    () => { activeAssignee = "הכל"; renderAll(); }));
+  assignees.forEach(a => bar.appendChild(chipBtn(a, activeAssignee === a, "active-ass",
+    () => { activeAssignee = a; renderAll(); })));
+}
+function renderHomeAssignees(){
+  const bar = document.getElementById("home-assignee-bar");
+  bar.innerHTML = "";
+  const mk = (label, value, emoji) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "assignee-chip" + (activeAssignee === value ? " active" : "");
+    b.innerHTML = '<span class="avatar">' + esc(emoji) + '</span><span>' + esc(label) + '</span>';
+    b.onclick = () => { activeAssignee = value; renderAll(); };
+    return b;
   };
-
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.firestore();
-
-  let userGroup = localStorage.getItem('app_userGroup');
-
-  function checkUserGroup() {
-    if (!userGroup) {
-      userGroup = prompt("הכנס שם משתמש / קוד משפחתי (למשל: ctorza):");
-      if (userGroup) {
-        userGroup = userGroup.trim().toLowerCase();
-        localStorage.setItem('app_userGroup', userGroup);
-      } else {
-        userGroup = "default";
-      }
-    }
-    document.getElementById('display-group-name').innerText = userGroup;
-  }
-
-  function switchUserGroup() {
-    const newGroup = prompt("הכנס קוד משפחתי חדש להתחברות:", userGroup);
-    if (newGroup && newGroup.trim() !== "") {
-      userGroup = newGroup.trim().toLowerCase();
-      localStorage.setItem('app_userGroup', userGroup);
-      document.getElementById('display-group-name').innerText = userGroup;
-      listenToCloudData();
-    }
-  }
-
-  checkUserGroup();
-
-  const HEBREW_DAYS_LIST = [
-    "", "א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ז'", "ח'", "ט'", "י'",
-    'י"א', 'י"ב', 'י"ג', 'י"ד', 'ט"ו', 'ט"ז', 'י"ז', 'י"ח', 'י"ט', "כ'",
-    'כ"א', 'כ"ב', 'כ"ג', 'כ"ד', 'כ"ה', 'כ"ו', 'כ"ז', 'כ"ח', 'כ"ט', "ל'"
-  ];
-
-  const HEBREW_MONTHS_LIST = [
-    { name: 'תשרי', code: 1 }, { name: 'חשוון', code: 2 }, { name: 'כסלו', code: 3 },
-    { name: 'טבת', code: 4 }, { name: 'שבט', code: 5 }, { name: 'אדר', code: 6 },
-    { name: 'אדר א\'', code: 6.1 }, { name: 'אדר ב\'', code: 6.2 }, { name: 'ניסן', code: 7 },
-    { name: 'אייר', code: 8 }, { name: 'סיוון', code: 9 }, { name: 'תמוז', code: 10 },
-    { name: 'אב', code: 11 }, { name: 'אלול', code: 12 }
-  ];
-
-  const HEBREW_YEARS_LIST = [
-    { num: 5785, text: 'תשפ"ה' }, { num: 5786, text: 'תשפ"ו' }, { num: 5787, text: 'תשפ"ז' },
-    { num: 5788, text: 'תשפ"ח' }, { num: 5789, text: 'תשפ"ט' }, { num: 5790, text: 'תש"צ' }
-  ];
-
-  function toHebrewYear(yearNum) {
-    const yObj = HEBREW_YEARS_LIST.find(y => y.num === yearNum);
-    return yObj ? yObj.text : yearNum.toString();
-  }
-
-  function getTodayHebrewData() {
-    try {
-      const formatter = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' });
-      const parts = formatter.formatToParts(new Date());
-      let day = 1, monthName = 'תשרי', year = 5787;
-      for (const p of parts) {
-        if (p.type === 'day') day = parseInt(p.value, 10);
-        if (p.type === 'month') monthName = p.value;
-        if (p.type === 'year') year = parseInt(p.value, 10);
-      }
-      let matchedMonth = HEBREW_MONTHS_LIST.find(m => monthName.includes(m.name)) || HEBREW_MONTHS_LIST[0];
-      const dayHeb = HEBREW_DAYS_LIST[day] || day + "'";
-      const yearHeb = toHebrewYear(year);
-      return { day, monthCode: matchedMonth.code, monthName: matchedMonth.name, year, dayHeb, yearHeb, dateDisplay: `${dayHeb} ב${matchedMonth.name} ${yearHeb}`, sortKey: Math.floor(year * 10000 + matchedMonth.code * 100 + day) };
-    } catch(e) {
-      return { day: 1, monthCode: 1, monthName: 'תשרי', year: 5787, dayHeb: "א'", yearHeb: 'תשפ"ז', dateDisplay: "א' בתשרי תשפ\"ז", sortKey: 57870101 };
-    }
-  }
-
-  const todayHeb = getTodayHebrewData();
-
-  let categories = ['🛒 קניות', '🏠 מטלות בית', '⏰ תזכורות'];
-  let assignees = ['👫 שנינו', '👨 יוסי', '👩 אסתי'];
-  let subcategories = [];
-  let tasks = [];
-
-  let activeCategory = 'הכל';
-  let activeAssignee = 'הכל';
-  let activeSubcategory = 'הכל';
-
-  let currentAddType = null;
-  let unsubscribeListener = null;
-
-  const CATEGORY_EMOJIS = ['🛒', '🏠', '⏰', '🧹', '📦', '🚗', '💼', '🍕', '💊', '🛠️', '📌', '⭐', '📝', '🍞', '🥩', '🧼'];
-  const ASSIGNEE_EMOJIS = ['👨', '👩', '👫', '👤', '🧑', '👧', '👦', '👵', '👴', '⭐'];
-
-  function listenToCloudData() {
-    if (unsubscribeListener) unsubscribeListener();
-
-    unsubscribeListener = db.collection('user_groups').doc(userGroup).onSnapshot(doc => {
-      if (doc.exists) {
-        const data = doc.data();
-        categories = data.categories || categories;
-        assignees = data.assignees || assignees;
-        subcategories = data.subcategories || [];
-        tasks = data.tasks || [];
-      } else {
-        saveDataCloud();
-      }
-
-      updateCategoryDropdown();
-      updateAssigneeDropdown();
-      updateSubcategoryDropdown();
-      renderCategoryFilterBar();
-      renderAssigneeFilterBar();
-      updateSubcategoryFilterBar();
-      render();
-    });
-  }
-
-  function saveDataCloud() {
-    db.collection('user_groups').doc(userGroup).set({
-      categories, assignees, subcategories, tasks
-    }, { merge: true });
-  }
-
-  const gregDate = new Date().toLocaleDateString('he-IL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-  document.getElementById('current-date').innerText = `${gregDate} | ${todayHeb.dateDisplay}`;
-
-  function initHebrewDateDropdowns(dayElemId, monthElemId, yearElemId, defaultDay=todayHeb.day, defaultMonth=todayHeb.monthCode, defaultYear=todayHeb.year) {
-    const daySelect = document.getElementById(dayElemId);
-    const monthSelect = document.getElementById(monthElemId);
-    const yearSelect = document.getElementById(yearElemId);
-
-    if (daySelect) {
-      daySelect.innerHTML = '';
-      for (let i = 1; i <= 30; i++) {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.innerText = HEBREW_DAYS_LIST[i];
-        if (i == defaultDay) opt.selected = true;
-        daySelect.appendChild(opt);
-      }
-    }
-
-    if (monthSelect) {
-      monthSelect.innerHTML = '';
-      HEBREW_MONTHS_LIST.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m.code;
-        opt.innerText = m.name;
-        if (m.code == defaultMonth) opt.selected = true;
-        monthSelect.appendChild(opt);
-      });
-    }
-
-    if (yearSelect) {
-      yearSelect.innerHTML = '';
-      HEBREW_YEARS_LIST.forEach(y => {
-        const opt = document.createElement('option');
-        opt.value = y.num;
-        opt.innerText = y.text;
-        if (y.num == defaultYear) opt.selected = true;
-        yearSelect.appendChild(opt);
-      });
-    }
-  }
-
-  function onDateSwitchChange() {
-    const chk = document.getElementById('task-enable-date');
-    const box = document.getElementById('task-date-picker-box');
-    if (chk.checked) {
-      box.classList.remove('hidden');
-      initHebrewDateDropdowns('task-heb-day', 'task-heb-month', 'task-heb-year');
-    } else {
-      box.classList.add('hidden');
-    }
-  }
-
-  function openAddModal(type) {
-    currentAddType = type;
-    const modal = document.getElementById('add-modal');
-    const title = document.getElementById('add-modal-title');
-    const picker = document.getElementById('emoji-picker');
-    const input = document.getElementById('add-modal-input');
-
-    input.value = '';
-    picker.innerHTML = '';
-
-    let emojis = CATEGORY_EMOJIS;
-    if (type === 'category') title.innerText = '➕ הוספת קטגוריה ראשית';
-    else if (type === 'assignee') {
-      title.innerText = '➕ הוספת אחראי/ת';
-      emojis = ASSIGNEE_EMOJIS;
-    } else if (type === 'subcategory') {
-      const parentCategory = document.getElementById('task-category').value;
-      title.innerText = `➕ הוספת תת-קטגוריה עבור "${parentCategory}"`;
-    }
-
-    emojis.forEach(emoji => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'text-xl p-2 hover:bg-slate-200/70 rounded-xl transition cursor-pointer';
-      btn.innerText = emoji;
-      btn.onclick = () => {
-        input.value = emoji + ' ' + input.value.replace(/^[^\s]+\s/, '');
-      };
-      picker.appendChild(btn);
-    });
-
-    modal.classList.remove('hidden');
-    input.focus();
-  }
-
-  function closeAddModal() {
-    document.getElementById('add-modal').classList.add('hidden');
-    updateCategoryDropdown();
-    updateAssigneeDropdown();
-    updateSubcategoryDropdown();
-  }
-
-  function confirmAddModal() {
-    const val = document.getElementById('add-modal-input').value.trim();
-    if (!val) return alert('נא להזין שם');
-
-    if (currentAddType === 'category' && !categories.includes(val)) {
-      categories.push(val);
-      saveDataCloud();
-    } else if (currentAddType === 'assignee' && !assignees.includes(val)) {
-      assignees.push(val);
-      saveDataCloud();
-    } else if (currentAddType === 'subcategory') {
-      const parentCategory = document.getElementById('task-category').value;
-      subcategories.push({ id: Date.now().toString(), name: val, parentCategory });
-      saveDataCloud();
-    }
-    closeAddModal();
-  }
-
-  function openEditModal(type) {
-    const modal = document.getElementById('edit-modal');
-    const list = document.getElementById('edit-modal-list');
-    const title = document.getElementById('edit-modal-title');
-    list.innerHTML = '';
-
-    let items = type === 'category' ? categories : (type === 'assignee' ? assignees : subcategories.map(s => s.name));
-    title.innerText = `✏️ עריכת פריטים:`;
-
-    if (items.length === 0) {
-      list.innerHTML = '<div class="text-xs text-slate-400 p-2 text-center">אין פריטים לעריכה</div>';
-    } else {
-      items.forEach((oldName, idx) => {
-        const itemRow = document.createElement('div');
-        itemRow.className = 'flex items-center gap-2 p-2 bg-slate-50 rounded-2xl border border-slate-200/60';
-        
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = oldName;
-        input.className = 'flex-1 p-2.5 text-xs border border-slate-200 rounded-xl outline-none bg-white font-bold';
-
-        const saveBtn = document.createElement('button');
-        saveBtn.type = 'button';
-        saveBtn.className = 'bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs px-3.5 py-2.5 rounded-xl cursor-pointer';
-        saveBtn.innerText = 'שמור';
-        saveBtn.onclick = () => {
-          const newName = input.value.trim();
-          if (!newName || newName === oldName) return;
-          if (type === 'category') {
-            categories = categories.map(c => c === oldName ? newName : c);
-          } else if (type === 'assignee') {
-            assignees = assignees.map(a => a === oldName ? newName : a);
-          } else {
-            subcategories = subcategories.map(s => s.name === oldName ? { ...s, name: newName } : s);
-          }
-          saveDataCloud();
-          openEditModal(type);
-        };
-
-        itemRow.appendChild(input);
-        itemRow.appendChild(saveBtn);
-        list.appendChild(itemRow);
-      });
-    }
-    modal.classList.remove('hidden');
-  }
-
-  function closeEditModal() { document.getElementById('edit-modal').classList.add('hidden'); }
-
-  function openDeleteModal(type) {
-    const modal = document.getElementById('delete-modal');
-    const list = document.getElementById('delete-modal-list');
-    list.innerHTML = '';
-
-    let items = type === 'category' ? categories : (type === 'assignee' ? assignees : subcategories.map(s => s.name));
-    items.forEach(itemName => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'w-full flex justify-between items-center p-3 rounded-2xl bg-rose-50/80 hover:bg-rose-100 border border-rose-100 text-rose-700 text-xs font-extrabold cursor-pointer';
-      btn.innerHTML = `<span>${itemName}</span><span>🗑️ מחק</span>`;
-      btn.onclick = () => {
-        if (confirm(`למחוק את "${itemName}"?`)) {
-          if (type === 'category') categories = categories.filter(c => c !== itemName);
-          else if (type === 'assignee') assignees = assignees.filter(a => a !== itemName);
-          else subcategories = subcategories.filter(s => s.name !== itemName);
-          saveDataCloud();
-          openDeleteModal(type);
-        }
-      };
-      list.appendChild(btn);
-    });
-    modal.classList.remove('hidden');
-  }
-
-  function closeDeleteModal() { document.getElementById('delete-modal').classList.add('hidden'); }
-
-  function updateCategoryDropdown() {
-    const sel = document.getElementById('task-category');
-    if (!sel) return;
-    sel.innerHTML = '';
-    categories.forEach(c => sel.appendChild(new Option(c, c)));
-    sel.appendChild(new Option('➕ הוסף קטגוריה חדשה...', '__ADD_CAT__'));
-    sel.appendChild(new Option('✏️ ערוך קטגוריות...', '__EDIT_CAT__'));
-    sel.appendChild(new Option('🗑️ מחק קטגוריה...', '__DEL_CAT__'));
-  }
-
-  function onCategorySelectChange() {
-    const val = document.getElementById('task-category').value;
-    if (val === '__ADD_CAT__') openAddModal('category');
-    else if (val === '__EDIT_CAT__') openEditModal('category');
-    else if (val === '__DEL_CAT__') openDeleteModal('category');
-    else updateSubcategoryDropdown();
-  }
-
-  function updateAssigneeDropdown() {
-    const sel = document.getElementById('task-assignee');
-    if (!sel) return;
-    sel.innerHTML = '';
-    assignees.forEach(a => sel.appendChild(new Option(a, a)));
-    sel.appendChild(new Option('➕ הוסף אחראי/ת...', '__ADD_ASS__'));
-    sel.appendChild(new Option('✏️ ערוך אחראים...', '__EDIT_ASS__'));
-    sel.appendChild(new Option('🗑️ מחק אחראי/ת...', '__DEL_ASS__'));
-  }
-
-  function onAssigneeSelectChange() {
-    const val = document.getElementById('task-assignee').value;
-    if (val === '__ADD_ASS__') openAddModal('assignee');
-    else if (val === '__EDIT_ASS__') openEditModal('assignee');
-    else if (val === '__DEL_ASS__') openDeleteModal('assignee');
-  }
-
-  function updateSubcategoryDropdown() {
-    const selectedCat = document.getElementById('task-category').value;
-    const subSelect = document.getElementById('task-subcategory');
-    subSelect.innerHTML = '<option value="כללי">כללי (ללא קטגוריה נוספת)</option>';
-    subcategories.filter(s => s.parentCategory === selectedCat).forEach(s => {
-      subSelect.appendChild(new Option(s.name, s.name));
-    });
-    subSelect.appendChild(new Option('➕ הוסף תת-קטגוריה...', '__ADD_SUB__'));
-    subSelect.appendChild(new Option('✏️ ערוך תת-קטגוריות...', '__EDIT_SUB__'));
-    subSelect.appendChild(new Option('🗑️ מחק תת-קטגוריה...', '__DEL_SUB__'));
-  }
-
-  function onSubcategorySelectChange() {
-    const val = document.getElementById('task-subcategory').value;
-    if (val === '__ADD_SUB__') openAddModal('subcategory');
-    else if (val === '__EDIT_SUB__') openEditModal('subcategory');
-    else if (val === '__DEL_SUB__') openDeleteModal('subcategory');
-  }
-
-  function renderCategoryFilterBar() {
-    const bar = document.getElementById('category-filter-bar');
-    if (!bar) return;
-    bar.innerHTML = '';
-    bar.appendChild(createFilterButton('הכל', activeCategory === 'הכל', () => setCategoryFilter('הכל')));
-    bar.appendChild(createFilterButton('📅 עם תאריך', activeCategory === '📅 עם תאריך', () => setCategoryFilter('📅 עם תאריך')));
-    categories.forEach(c => bar.appendChild(createFilterButton(c, activeCategory === c, () => setCategoryFilter(c))));
-  }
-
-  function renderAssigneeFilterBar() {
-    const bar = document.getElementById('assignee-filter-bar');
-    if (!bar) return;
-    bar.innerHTML = '';
-    bar.appendChild(createFilterButton('הכל', activeAssignee === 'הכל', () => setAssigneeFilter('הכל'), 'ass'));
-    assignees.forEach(a => bar.appendChild(createFilterButton(a, activeAssignee === a, () => setAssigneeFilter(a), 'ass')));
-  }
-
-  function updateSubcategoryFilterBar() {
-    const barBox = document.getElementById('subcategory-filter-bar');
-    const buttonsBox = document.getElementById('subcategory-filter-buttons');
-    if (!barBox || !buttonsBox) return;
-
-    let relevantSubs = activeCategory === 'הכל' || activeCategory === '📅 עם תאריך' 
-      ? subcategories 
-      : subcategories.filter(s => s.parentCategory === activeCategory);
-
-    if (relevantSubs.length === 0) {
-      barBox.classList.add('hidden');
-      activeSubcategory = 'הכל';
-      return;
-    }
-
-    barBox.classList.remove('hidden');
-    buttonsBox.innerHTML = '';
-    buttonsBox.appendChild(createFilterButton('הכל', activeSubcategory === 'הכל', () => { activeSubcategory = 'הכל'; updateSubcategoryFilterBar(); render(); }));
-    relevantSubs.forEach(s => {
-      buttonsBox.appendChild(createFilterButton(s.name, activeSubcategory === s.name, () => { activeSubcategory = s.name; updateSubcategoryFilterBar(); render(); }));
-    });
-  }
-
-  function createFilterButton(text, isActive, onClick, type='cat') {
-    const btn = document.createElement('button');
-    let activeClasses = type === 'ass' ? 'bg-slate-800 text-white shadow-xs' : 'bg-indigo-600 text-white shadow-xs';
-    btn.className = `${isActive ? activeClasses : 'bg-slate-100 text-slate-600 border border-slate-200/60 hover:bg-slate-200'} px-3.5 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer`;
-    btn.innerText = text;
-    btn.onclick = onClick;
-    return btn;
-  }
-
-  function setCategoryFilter(cat) { activeCategory = cat; activeSubcategory = 'הכל'; renderCategoryFilterBar(); updateSubcategoryFilterBar(); render(); }
-  function setAssigneeFilter(ass) { activeAssignee = ass; renderAssigneeFilterBar(); render(); }
-
-  function addTask() {
-    const title = document.getElementById('task-title').value.trim();
-    const category = document.getElementById('task-category').value;
-    const assignee = document.getElementById('task-assignee').value;
-    const subcategory = document.getElementById('task-subcategory').value;
-    const hasDate = document.getElementById('task-enable-date').checked;
-
-    if (!title) return alert('נא להזין תיאור משימה');
-
-    let hebDateDisplay = null, hebSortKey = null, dayVal = null, monthVal = null, yearVal = null;
-    if (hasDate) {
-      dayVal = parseInt(document.getElementById('task-heb-day').value) || todayHeb.day;
-      monthVal = parseFloat(document.getElementById('task-heb-month').value) || todayHeb.monthCode;
-      yearVal = parseInt(document.getElementById('task-heb-year').value) || todayHeb.year;
-      const monthObj = HEBREW_MONTHS_LIST.find(m => m.code === monthVal) || HEBREW_MONTHS_LIST[0];
-      hebDateDisplay = `${HEBREW_DAYS_LIST[dayVal]} ב${monthObj.name} ${toHebrewYear(yearVal)}`;
-      hebSortKey = Math.floor(yearVal * 10000 + monthVal * 100 + dayVal);
-    }
-
-    tasks.push({
-      id: Date.now().toString(),
-      title, category, assignee, subcategory,
-      hebrewDateDisplay: hebDateDisplay, hebrewSortKey: hebSortKey,
-      hebDay: dayVal, hebMonth: monthVal, hebYear: yearVal,
-      completed: false
-    });
-
-    saveDataCloud();
-    document.getElementById('task-title').value = '';
-    document.getElementById('task-enable-date').checked = false;
-    document.getElementById('task-date-picker-box').classList.add('hidden');
-  }
-
-  function toggleTask(id) {
-    tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
-    saveDataCloud();
-  }
-
-  function deleteTask(id) {
-    tasks = tasks.filter(t => t.id !== id);
-    saveDataCloud();
-  }
-
-  function toggleEdit(id) {
-    tasks = tasks.map(t => t.id === id ? { ...t, isEditing: !t.isEditing } : t);
-    render();
-    const task = tasks.find(t => t.id === id);
-    if (task && task.isEditing) {
-      const hasDate = !!task.hebrewSortKey;
-      const chk = document.getElementById(`edit-enable-date-${id}`);
-      if (chk) chk.checked = hasDate;
-      if (hasDate) {
-        document.getElementById(`edit-date-box-${id}`).classList.remove('hidden');
-        initHebrewDateDropdowns(`edit-heb-day-${id}`, `edit-heb-month-${id}`, `edit-heb-year-${id}`, task.hebDay || todayHeb.day, task.hebMonth || todayHeb.monthCode, task.hebYear || todayHeb.year);
-      }
-    }
-  }
-
-  function onEditDateSwitchChange(id) {
-    const chk = document.getElementById(`edit-enable-date-${id}`);
-    const box = document.getElementById(`edit-date-box-${id}`);
-    if (chk.checked) {
-      box.classList.remove('hidden');
-      initHebrewDateDropdowns(`edit-heb-day-${id}`, `edit-heb-month-${id}`, `edit-heb-year-${id}`);
-    } else {
-      box.classList.add('hidden');
-    }
-  }
-
-  function saveEdit(id) {
-    const newTitle = document.getElementById(`edit-title-${id}`).value.trim();
-    const newAssignee = document.getElementById(`edit-assignee-${id}`).value;
-    const hasDate = document.getElementById(`edit-enable-date-${id}`).checked;
-    if (!newTitle) return;
-
-    let hebDateDisplay = null, hebSortKey = null, dayVal = null, monthVal = null, yearVal = null;
-    if (hasDate) {
-      dayVal = parseInt(document.getElementById(`edit-heb-day-${id}`).value) || todayHeb.day;
-      monthVal = parseFloat(document.getElementById(`edit-heb-month-${id}`).value) || todayHeb.monthCode;
-      yearVal = parseInt(document.getElementById(`edit-heb-year-${id}`).value) || todayHeb.year;
-      const monthObj = HEBREW_MONTHS_LIST.find(m => m.code === monthVal) || HEBREW_MONTHS_LIST[0];
-      hebDateDisplay = `${HEBREW_DAYS_LIST[dayVal]} ב${monthObj.name} ${toHebrewYear(yearVal)}`;
-      hebSortKey = Math.floor(yearVal * 10000 + monthVal * 100 + dayVal);
-    }
-
-    tasks = tasks.map(t => t.id === id ? {
-      ...t, title: newTitle, assignee: newAssignee,
-      hebrewDateDisplay: hebDateDisplay, hebrewSortKey: hebSortKey,
-      hebDay: dayVal, hebMonth: monthVal, hebYear: yearVal,
-      isEditing: false
-    } : t);
-    saveDataCloud();
-  }
-
-  function sortTasks(taskList) {
-    return taskList.sort((a, b) => {
-      if (a.completed !== b.completed) return a.completed ? 1 : -1;
-      if (a.hebrewSortKey && b.hebrewSortKey) return a.hebrewSortKey - b.hebrewSortKey;
-      if (a.hebrewSortKey && !b.hebrewSortKey) return -1;
-      if (!a.hebrewSortKey && b.hebrewSortKey) return 1;
-      return 0;
-    });
-  }
-
-  function updateTodayBanner() {
-    const todayBanner = document.getElementById('today-banner');
-    const todayList = document.getElementById('today-tasks-list');
-    const todayCount = document.getElementById('today-count');
-    const todayDateText = document.getElementById('today-date-text');
-
-    const todayTasks = tasks.filter(t => t.hebrewSortKey === todayHeb.sortKey && !t.completed);
-    if (todayTasks.length === 0) {
-      todayBanner.classList.add('hidden');
-      return;
-    }
-
-    todayBanner.classList.remove('hidden');
-    todayDateText.innerText = todayHeb.dateDisplay;
-    todayCount.innerText = todayTasks.length;
-    todayList.innerHTML = '';
-
+  bar.appendChild(mk("כולם", "הכל", "👥"));
+  assignees.forEach(a => {
+    const p = splitEmojiName(a);
+    bar.appendChild(mk(p.name, a, p.emoji));
+  });
+}
+
+/* ===== כרטיס משימה ===== */
+function taskCard(t, opts){
+  opts = opts || {};
+  const el = document.createElement("div");
+  el.className = "task" + (t.completed ? " done" : "");
+  el.style.borderInlineStartColor = accentFor(t.category);
+  const prox = opts.dated ? proximity(t) : null;
+  const tags = [
+    t.category ? '<span class="tag">' + esc(t.category) + '</span>' : "",
+    (t.subcategory && t.subcategory !== "כללי") ? '<span class="tag sub">🏪 ' + esc(t.subcategory) + '</span>' : "",
+    t.assignee ? '<span class="tag ass">' + esc(t.assignee) + '</span>' : "",
+    (!opts.dated && t.hebrewDateDisplay) ? '<span class="tag date">📅 ' + esc(t.hebrewDateDisplay) + '</span>' : "",
+    prox ? '<span class="tag ' + prox.cls + '">' + esc(prox.label) + '</span>' : ""
+  ].join("");
+  const dateBlock = opts.dated && t.hebrewDateDisplay
+    ? '<div class="dated-block"><div class="d-ico">📅</div><div class="d-text">' + esc(t.hebrewDateDisplay) + '</div></div>'
+    : "";
+  el.innerHTML =
+    '<button type="button" class="round-check' + (t.completed ? " checked" : "") +
+      '" aria-label="' + (t.completed ? "החזרה למשימות הפתוחות" : "סימון כהושלם") + '">' +
+      (t.completed ? "✓" : "") + '</button>' +
+    dateBlock +
+    '<div class="task-main"><div class="task-title">' + esc(t.title) + '</div>' +
+    (tags ? '<div class="tags">' + tags + '</div>' : "") + '</div>' +
+    '<div class="task-actions">' +
+      '<button type="button" aria-label="עריכה" title="עריכה">✏️</button>' +
+      '<button type="button" aria-label="מחיקה" title="מחיקה">🗑️</button>' +
+    '</div>';
+  el.querySelector(".round-check").onclick = () => toggleTask(t.id);
+  const btns = el.querySelectorAll(".task-actions button");
+  btns[0].onclick = () => startEdit(t.id);
+  btns[1].onclick = () => deleteTask(t.id);
+  return el;
+}
+function emptyBox(emoji, text){
+  return '<div class="empty"><span class="big">' + emoji + '</span>' + esc(text) + '</div>';
+}
+
+/* ===== מסך בית ===== */
+function renderHome(){
+  const open = byAssignee(openTasks());
+  const todayTasks = open.filter(isTodayTask);
+  const upcoming = datedSorted(open).filter(t => t.hebrewSortKey >= todayHeb.sortKey);
+  document.getElementById("stat-open").textContent = dataLoaded ? open.length : "–";
+  document.getElementById("stat-today").textContent = dataLoaded ? todayTasks.length : "–";
+  document.getElementById("stat-dated").textContent = dataLoaded ? datedSorted(open).length : "–";
+  renderHomeAssignees();
+
+  const todayBody = document.getElementById("today-body");
+  document.getElementById("today-heading").textContent =
+    todayTasks.length ? "יש " + todayTasks.length + (todayTasks.length === 1 ? " משימה להיום" : " משימות להיום")
+                      : "היום רגוע בבית";
+  todayBody.innerHTML = "";
+  if (!dataLoaded) {
+    todayBody.innerHTML = '<div class="today-empty">טוען משימות…</div>';
+  } else if (!todayTasks.length) {
+    todayBody.innerHTML = '<div class="today-empty">🎉 אין משימות להיום' +
+      (activeAssignee !== "הכל" ? " עבור " + esc(splitEmojiName(activeAssignee).name) : "") +
+      '. אפשר לנוח, או להוסיף משימה חדשה בכפתור הוורוד.</div>';
+  } else {
+    const list = document.createElement("div");
+    list.className = "today-list";
     todayTasks.forEach(t => {
-      const item = document.createElement('div');
-      item.className = 'flex items-center justify-between text-xs font-bold text-amber-950 bg-white/90 p-3 rounded-2xl border border-amber-200/80 shadow-2xs';
-      item.innerHTML = `
-        <div class="flex items-center gap-2.5">
-          <input type="checkbox" onclick="toggleTask('${t.id}')" class="w-4 h-4 text-amber-600 rounded cursor-pointer accent-amber-600">
-          <span>${t.title}</span>
-        </div>
-        <span class="text-[10px] bg-amber-100/80 text-amber-900 px-2.5 py-0.5 rounded-full font-extrabold">${t.assignee}</span>
-      `;
-      todayList.appendChild(item);
+      const item = document.createElement("div");
+      item.className = "today-item";
+      item.innerHTML = '<button type="button" class="round-check" aria-label="סימון כהושלם"></button><span>' +
+        esc(t.title) + '</span>';
+      item.querySelector("button").onclick = () => toggleTask(t.id);
+      list.appendChild(item);
+    });
+    todayBody.appendChild(list);
+  }
+
+  const upBox = document.getElementById("upcoming-list");
+  upBox.innerHTML = "";
+  if (!dataLoaded) {
+    upBox.innerHTML = '<div class="friendly-empty">טוען…</div>';
+  } else if (!upcoming.length) {
+    upBox.innerHTML = '<div class="friendly-empty">אין משימות מתוארכות קרובות. ' +
+      'כשמוסיפים משימה עם תאריך עברי, היא תופיע כאן.</div>';
+  } else {
+    upcoming.slice(0, 5).forEach(t => {
+      const item = document.createElement("div");
+      item.className = "upcoming-item";
+      const prox = proximity(t);
+      item.innerHTML = '<button type="button" class="round-check" aria-label="סימון כהושלם"></button>' +
+        '<div><div class="u-title">' + esc(t.title) + '</div>' +
+        '<div style="font-size:11.5px;font-weight:800;color:var(--muted);margin-top:2px">' +
+          esc([t.category, t.assignee].filter(Boolean).join(" · ")) + '</div></div>' +
+        '<span class="u-date">' + esc(prox && prox.key === "today" ? "⭐ היום" : t.hebrewDateDisplay) + '</span>';
+      item.querySelector("button").onclick = () => toggleTask(t.id);
+      upBox.appendChild(item);
     });
   }
 
-  function render() {
-    updateTodayBanner();
-    const container = document.getElementById('tasks-container');
-    container.innerHTML = '';
+  const tiles = document.getElementById("category-tiles");
+  tiles.innerHTML = "";
+  categories.forEach(cat => {
+    const count = open.filter(t => t.category === cat).length;
+    const p = splitEmojiName(cat);
+    const pal = paletteFor(cat);
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile";
+    tile.style.background = "linear-gradient(145deg," + pal[0] + "," + pal[1] + ")";
+    tile.innerHTML = '<span class="tile-emoji">' + esc(p.emoji) + '</span>' +
+      '<span class="tile-name">' + esc(p.name) + '</span>' +
+      '<span class="tile-count">' + (count
+        ? '<b>' + count + '</b> ' + (count === 1 ? "משימה פתוחה" : "משימות פתוחות")
+        : '🎉 הכול הושלם') + '</span>';
+    tile.onclick = () => openCategory(cat);
+    tiles.appendChild(tile);
+  });
+}
 
-    let filtered = tasks.filter(t => {
-      let matchCat = activeCategory === 'הכל' ? true : (activeCategory === '📅 עם תאריך' ? !!t.hebrewSortKey : t.category === activeCategory);
-      let matchAss = activeAssignee === 'הכל' || t.assignee === activeAssignee;
-      let matchSub = activeSubcategory === 'הכל' || t.subcategory === activeSubcategory;
-      return matchCat && matchAss && matchSub;
+/* ===== מסך משימות ===== */
+function renderFilters(){
+  const catBar = document.getElementById("category-filter-bar");
+  catBar.innerHTML = "";
+  catBar.appendChild(chipBtn("הכל", activeCategory === "הכל", "active-cat",
+    () => { activeCategory = "הכל"; activeSubcategory = "הכל"; renderAll(); }));
+  catBar.appendChild(chipBtn("📅 עם תאריך", activeCategory === "📅 עם תאריך", "active-cat",
+    () => { activeCategory = "📅 עם תאריך"; activeSubcategory = "הכל"; renderAll(); }));
+  categories.forEach(c => catBar.appendChild(chipBtn(c, activeCategory === c, "active-cat",
+    () => { activeCategory = c; activeSubcategory = "הכל"; renderAll(); })));
+
+  const relevantSubs = (activeCategory === "הכל" || activeCategory === "📅 עם תאריך")
+    ? subcategories : subcategories.filter(s => s.parentCategory === activeCategory);
+  const subBox = document.getElementById("subcategory-filter-box");
+  const subBar = document.getElementById("subcategory-filter-bar");
+  subBar.innerHTML = "";
+  if (relevantSubs.length) {
+    subBox.style.display = "block";
+    subBar.appendChild(chipBtn("הכל", activeSubcategory === "הכל", "active-cat",
+      () => { activeSubcategory = "הכל"; renderAll(); }));
+    [...new Set(relevantSubs.map(s => s.name))].forEach(n =>
+      subBar.appendChild(chipBtn(n, activeSubcategory === n, "active-cat",
+        () => { activeSubcategory = n; renderAll(); })));
+  } else {
+    subBox.style.display = "none";
+    activeSubcategory = "הכל";
+  }
+  renderAssigneeChips("assignee-filter-bar");
+  renderAssigneeChips("dated-assignee-bar");
+}
+function visibleTasks(){
+  let visible = openTasks();
+  if (activeCategory === "📅 עם תאריך") {
+    visible = datedSorted(visible);
+  } else if (activeCategory !== "הכל") {
+    visible = visible.filter(t => t.category === activeCategory);
+  }
+  if (activeSubcategory !== "הכל")
+    visible = visible.filter(t => t.subcategory === activeSubcategory);
+  return byAssignee(visible);
+}
+function appendTaskGrid(container, list, opts){
+  const grid = document.createElement("div");
+  grid.className = "task-grid";
+  list.forEach(t => grid.appendChild(taskCard(t, opts)));
+  container.appendChild(grid);
+}
+function appendGroupHead(container, title, count){
+  const h = document.createElement("div");
+  h.className = "group-head";
+  h.innerHTML = '<span>' + esc(title) + '</span><span class="g-count">' + count + '</span>';
+  container.appendChild(h);
+}
+function renderTasks(){
+  const visible = visibleTasks();
+  document.getElementById("tasks-subtitle").textContent = !dataLoaded
+    ? "טוען את הרשימה מהענן…"
+    : visible.length
+      ? visible.length + (visible.length === 1 ? " משימה פתוחה" : " משימות פתוחות") +
+        (activeCategory !== "הכל" ? " · " + activeCategory : "") +
+        (activeAssignee !== "הכל" ? " · " + activeAssignee : "")
+      : "אין משימות פתוחות בסינון הנוכחי";
+  const box = document.getElementById("task-list");
+  box.innerHTML = "";
+  if (!dataLoaded) { box.innerHTML = emptyBox("⏳", "טוען משימות…"); return; }
+  if (!visible.length) { box.innerHTML = emptyBox("🎉", "אין משימות להצגה"); return; }
+
+  const catSubs = categories.includes(activeCategory)
+    ? subcategories.filter(s => s.parentCategory === activeCategory) : [];
+  if (catSubs.length) {
+    const order = [...catSubs.map(s => s.name), "כללי"];
+    const groups = new Map();
+    visible.forEach(t => {
+      const key = t.subcategory || "כללי";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
     });
-
-    filtered = sortTasks(filtered);
-
-    if (filtered.length === 0) {
-      container.innerHTML = '<div class="text-center text-slate-400 py-10 text-sm font-bold">אין משימות להצגה</div>';
-      return;
-    }
-
-    if (activeSubcategory !== 'הכל') {
-      filtered.forEach(task => container.appendChild(createTaskCard(task)));
-      return;
-    }
-
-    const generalTasks = filtered.filter(t => !t.subcategory || t.subcategory === 'כללי');
-    if (generalTasks.length > 0) {
-      if (activeCategory !== 'הכל' && activeCategory !== '📅 עם תאריך') {
-        const genHeader = document.createElement('div');
-        genHeader.className = 'text-xs font-extrabold text-slate-400 mb-1.5 px-1';
-        genHeader.innerText = '📌 משימות כלליות';
-        container.appendChild(genHeader);
-      }
-      generalTasks.forEach(task => container.appendChild(createTaskCard(task)));
-    }
-
-    const subGrouped = {};
-    filtered.filter(t => t.subcategory && t.subcategory !== 'כללי').forEach(t => {
-      const key = `${t.category}___${t.subcategory}`;
-      if (!subGrouped[key]) subGrouped[key] = [];
-      subGrouped[key].push(t);
+    const keys = [...groups.keys()].sort((a,b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
     });
+    keys.forEach(key => {
+      appendGroupHead(box, (key === "כללי" ? "📂 כללי" : "🏪 " + key), groups.get(key).length);
+      appendTaskGrid(box, groups.get(key));
+    });
+  } else {
+    appendTaskGrid(box, visible);
+  }
+}
 
-    for (const [groupKey, items] of Object.entries(subGrouped)) {
-      const [catName, subName] = groupKey.split('___');
-      const groupCard = document.createElement('div');
-      groupCard.className = 'bg-slate-200/50 p-3.5 rounded-3xl border border-slate-300/40 space-y-2 mt-3';
+/* ===== מסך עם תאריך ===== */
+function renderDated(){
+  const list = datedSorted(byAssignee(openTasks()));
+  document.getElementById("dated-subtitle").textContent = !dataLoaded
+    ? "טוען את הרשימה מהענן…"
+    : list.length
+      ? list.length + (list.length === 1 ? " משימה עם תאריך" : " משימות עם תאריך") + " · מהקרוב לרחוק"
+      : "עדיין אין משימות עם תאריך עברי";
+  const box = document.getElementById("dated-list");
+  box.innerHTML = "";
+  if (!dataLoaded) { box.innerHTML = emptyBox("⏳", "טוען משימות…"); return; }
+  if (!list.length) {
+    box.innerHTML = emptyBox("📅", "אין משימות עם תאריך להצגה. הוסיפו משימה וסמנו לה תאריך עברי.");
+    return;
+  }
+  const groups = [
+    {key:"today", title:"⭐ היום"},
+    {key:"soon", title:"🔜 קרוב"},
+    {key:"later", title:"🗓️ בהמשך"},
+    {key:"past", title:"⌛ עבר התאריך"}
+  ];
+  groups.forEach(g => {
+    const items = list.filter(t => proximity(t).key === g.key);
+    if (!items.length) return;
+    appendGroupHead(box, g.title, items.length);
+    appendTaskGrid(box, items, {dated:true});
+  });
+}
 
-      const header = document.createElement('div');
-      header.className = 'flex justify-between items-center mb-1 px-1';
-      header.innerHTML = `<span class="text-xs font-extrabold text-slate-700">📂 ${subName} ${activeCategory === 'הכל' ? `(${catName})` : ''}</span>`;
-      groupCard.appendChild(header);
+/* ===== מסך הושלמו ===== */
+function renderCompleted(){
+  const done = tasks.filter(t => t.completed);
+  document.getElementById("completed-subtitle").textContent = !dataLoaded
+    ? "טוען את הרשימה מהענן…"
+    : done.length
+      ? done.length + (done.length === 1 ? " משימה הושלמה" : " משימות הושלמו") + " — כל הכבוד! לחיצה על ה־✓ מחזירה משימה לרשימה"
+      : "עדיין לא הושלמו משימות";
+  const box = document.getElementById("completed-list");
+  box.innerHTML = "";
+  if (!dataLoaded) { box.innerHTML = emptyBox("⏳", "טוען משימות…"); return; }
+  if (!done.length) { box.innerHTML = emptyBox("🌱", "אין משימות שהושלמו להצגה"); return; }
+  appendTaskGrid(box, done);
+}
 
-      items.forEach(task => groupCard.appendChild(createTaskCard(task)));
-      container.appendChild(groupCard);
+/* ===== תגי ניווט ורינדור כללי ===== */
+function renderNavBadges(){
+  const counts = {
+    tasks: openTasks().length,
+    dated: datedSorted(openTasks()).length,
+    completed: tasks.filter(t => t.completed).length
+  };
+  document.querySelectorAll("[data-badge]").forEach(el => {
+    const n = counts[el.dataset.badge] || 0;
+    el.textContent = n;
+    el.classList.toggle("show", dataLoaded && n > 0);
+  });
+}
+function renderAll(){
+  renderNavBadges();
+  renderHome();
+  renderFilters();
+  renderTasks();
+  renderDated();
+  renderCompleted();
+  setGroupLabels();
+}
+function render(){ renderAll(); }
+function refreshAll(){
+  updateCategoryDropdown();
+  updateAssigneeDropdown();
+  updateSubcategoryDropdown();
+  populateManage();
+  renderAll();
+  updateSubmitState();
+}
+
+/* ===== פעולות על משימות ===== */
+function toggleTask(id){
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  const completing = !t.completed;
+  tasks = tasks.map(x => x.id === id ? {...x, completed: completing} : x);
+  if (completing && t.hebDay && t.hebMonth && t.hebYear) {
+    const nextYear = t.hebYear + 1;
+    const exists = tasks.some(x => !x.completed && x.title === t.title &&
+      x.hebDay === t.hebDay && x.hebMonth === t.hebMonth && x.hebYear === nextYear);
+    if (!exists) {
+      tasks.push({...t,
+        id: (Date.now()+1).toString(),
+        completed: false,
+        hebYear: nextYear,
+        hebrewDateDisplay: hebrewDisplay(t.hebDay, t.hebMonth, nextYear),
+        hebrewSortKey: hebrewSortKey(t.hebDay, t.hebMonth, nextYear)});
     }
   }
+  saveDataCloud(); renderAll();
+}
+function deleteTask(id){
+  const t = tasks.find(x => x.id === id);
+  if (!t || !confirm("למחוק את המשימה \"" + t.title + "\"?")) return;
+  tasks = tasks.filter(x => x.id !== id);
+  if (editingTaskId === id) cancelEdit();
+  saveDataCloud(); renderAll();
+}
 
-  function createTaskCard(task) {
-    const card = document.createElement('div');
-    const isToday = task.hebrewSortKey === todayHeb.sortKey;
-    card.className = `bg-white p-4 rounded-2xl shadow-2xs border ${isToday ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200/60'} flex items-center justify-between mb-2 transition ${task.completed ? 'opacity-50 bg-slate-50/50' : ''}`;
-
-    if (task.isEditing) {
-      card.innerHTML = `
-        <div class="w-full space-y-3 p-1">
-          <input type="text" id="edit-title-${task.id}" value="${task.title}" class="w-full p-3 border border-slate-200 rounded-xl text-sm outline-none font-bold">
-          <div class="grid grid-cols-2 gap-2">
-            <select id="edit-assignee-${task.id}" class="p-2.5 border border-slate-200 rounded-xl text-xs bg-white font-bold">
-              ${assignees.map(a => `<option value="${a}" ${task.assignee === a ? 'selected' : ''}>${a}</option>`).join('')}
-            </select>
-            <div class="flex items-center gap-2 px-1">
-              <input type="checkbox" id="edit-enable-date-${task.id}" onchange="onEditDateSwitchChange('${task.id}')" class="w-4 h-4 text-indigo-600 rounded">
-              <label for="edit-enable-date-${task.id}" class="text-xs font-bold text-slate-600 cursor-pointer">תאריך עברי</label>
-            </div>
-          </div>
-          <div id="edit-date-box-${task.id}" class="hidden grid grid-cols-3 gap-2 pt-1">
-            <select id="edit-heb-day-${task.id}" class="p-2 border border-slate-200 rounded-lg text-xs bg-white font-bold"></select>
-            <select id="edit-heb-month-${task.id}" class="p-2 border border-slate-200 rounded-lg text-xs bg-white font-bold"></select>
-            <select id="edit-heb-year-${task.id}" class="p-2 border border-slate-200 rounded-lg text-xs bg-white font-bold"></select>
-          </div>
-          <div class="flex justify-end pt-1">
-            <button onclick="saveEdit('${task.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer">שמור שינויים</button>
-          </div>
-        </div>
-      `;
-    } else {
-      let badgeColor = 'bg-purple-50 text-purple-700 border-purple-100';
-      if (task.assignee === 'יוסי') badgeColor = 'bg-blue-50 text-blue-700 border-blue-100';
-      if (task.assignee === 'אסתי') badgeColor = 'bg-rose-50 text-rose-700 border-rose-100';
-
-      card.innerHTML = `
-        <div class="flex items-center gap-3.5 flex-1 min-w-0">
-          <input type="checkbox" ${task.completed ? 'checked' : ''} onclick="toggleTask('${task.id}')" class="w-5 h-5 text-indigo-600 rounded-md cursor-pointer accent-indigo-600 shrink-0">
-          <div class="min-w-0 flex-1">
-            <span class="text-xs sm:text-sm ${task.completed ? 'line-through text-slate-400' : 'text-slate-900'} font-bold block truncate">${task.title}</span>
-            <div class="flex gap-1.5 mt-1.5 flex-wrap items-center">
-              <span class="text-[10px] px-2.5 py-0.5 rounded-full font-extrabold border ${badgeColor}">${task.assignee}</span>
-              ${activeCategory === 'הכל' || activeCategory === '📅 עם תאריך' ? `<span class="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-extrabold border border-slate-200">🏷️ ${task.category}</span>` : ''}
-              ${task.hebrewDateDisplay ? `<span class="text-[10px] px-2.5 py-0.5 rounded-full ${isToday ? 'bg-amber-100 text-amber-900 font-black border border-amber-300' : 'bg-indigo-50 text-indigo-700 border border-indigo-100'} font-extrabold">📅 ${task.hebrewDateDisplay}</span>` : ''}
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center gap-1 shrink-0 mr-2">
-          <button onclick="toggleEdit('${task.id}')" class="text-slate-400 hover:text-indigo-600 p-2 text-xs cursor-pointer" title="ערוך">✏️</button>
-          <button onclick="deleteTask('${task.id}')" class="text-slate-400 hover:text-rose-600 p-2 text-xs cursor-pointer" title="מחק">🗑️</button>
-        </div>
-      `;
-    }
-    return card;
+/* ===== טופס הוספה / עריכה ===== */
+function initDateDropdowns(day, monthCode, year){
+  fillSelect("task-heb-day",
+    Array.from({length:30},(_,i)=>({label:HEBREW_DAYS[i+1], value:String(i+1)})),
+    String(day ?? todayHeb.day));
+  fillSelect("task-heb-month",
+    HEBREW_MONTHS.map(m=>({label:m.name, value:String(m.code)})),
+    String(monthCode ?? todayHeb.monthCode));
+  const years = [...HEBREW_YEARS];
+  if (year && !years.some(y=>y.num===year)) years.push({num:year, text:hebrewYearText(year)});
+  fillSelect("task-heb-year",
+    years.map(y=>({label:y.text, value:String(y.num)})),
+    String(year ?? todayHeb.year));
+}
+function onDateToggle(){
+  const on = document.getElementById("task-enable-date").checked;
+  document.getElementById("task-date-picker-box").classList.toggle("open", on);
+  if (on) initDateDropdowns();
+}
+function resetForm(){
+  editingTaskId = null;
+  document.getElementById("form-title").textContent = "➕ משימה חדשה";
+  document.getElementById("task-title").value = "";
+  document.getElementById("task-enable-date").checked = false;
+  document.getElementById("task-date-picker-box").classList.remove("open");
+  updateSubmitState();
+}
+function openAddSheet(prefillCategory){
+  resetForm();
+  const cat = prefillCategory && categories.includes(prefillCategory) ? prefillCategory
+    : (currentScreen === "tasks" && categories.includes(activeCategory) ? activeCategory : null);
+  if (cat) {
+    updateCategoryDropdown(cat);
+    updateSubcategoryDropdown(activeSubcategory !== "הכל" ? activeSubcategory : "כללי");
   }
+  if (activeAssignee !== "הכל" && assignees.includes(activeAssignee))
+    updateAssigneeDropdown(activeAssignee);
+  if (currentScreen === "dated" || activeCategory === "📅 עם תאריך") {
+    document.getElementById("task-enable-date").checked = true;
+    document.getElementById("task-date-picker-box").classList.add("open");
+    initDateDropdowns();
+  }
+  document.getElementById("form-sheet-bg").classList.add("show");
+  setTimeout(() => document.getElementById("task-title").focus(), 250);
+}
+function closeFormSheet(){
+  document.getElementById("form-sheet-bg").classList.remove("show");
+  resetForm();
+}
+function cancelEdit(){ closeFormSheet(); }
+function startEdit(id){
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  editingTaskId = id;
+  document.getElementById("form-title").textContent = "✏️ עריכת משימה";
+  document.getElementById("task-title").value = t.title || "";
+  updateCategoryDropdown(t.category);
+  updateAssigneeDropdown(t.assignee);
+  updateSubcategoryDropdown(t.subcategory || "כללי");
+  const hasDate = !!(t.hebDay && t.hebMonth && t.hebYear);
+  document.getElementById("task-enable-date").checked = hasDate;
+  document.getElementById("task-date-picker-box").classList.toggle("open", hasDate);
+  if (hasDate) initDateDropdowns(t.hebDay, t.hebMonth, t.hebYear);
+  updateSubmitState();
+  document.getElementById("form-sheet-bg").classList.add("show");
+}
+function submitTask(){
+  if (!dataLoaded) return alert("עדיין טוענים נתונים, נסו שוב בעוד רגע");
+  const title = document.getElementById("task-title").value.trim();
+  if (!title) return alert("נא להזין תיאור משימה");
+  const category = document.getElementById("task-category").value;
+  const assignee = document.getElementById("task-assignee").value;
+  const subcategory = document.getElementById("task-subcategory").value || "כללי";
+  if (category.startsWith("__") || assignee.startsWith("__") || subcategory.startsWith("__"))
+    return alert("בחרו קטגוריה ואחראי/ת מהרשימה");
+  const hasDate = document.getElementById("task-enable-date").checked;
+  let hebDay=null, hebMonth=null, hebYear=null, display=null, sortKey=null;
+  if (hasDate) {
+    hebDay = parseInt(document.getElementById("task-heb-day").value,10) || todayHeb.day;
+    hebMonth = parseFloat(document.getElementById("task-heb-month").value) || todayHeb.monthCode;
+    hebYear = parseInt(document.getElementById("task-heb-year").value,10) || todayHeb.year;
+    display = hebrewDisplay(hebDay, hebMonth, hebYear);
+    sortKey = hebrewSortKey(hebDay, hebMonth, hebYear);
+  }
+  const fields = {title, category, assignee, subcategory,
+    hebrewDateDisplay: display, hebrewSortKey: sortKey, hebDay, hebMonth, hebYear};
+  if (editingTaskId) {
+    tasks = tasks.map(t => t.id === editingTaskId ? {...t, ...fields} : t);
+  } else {
+    tasks.push({id: Date.now().toString(), ...fields, completed:false});
+  }
+  saveDataCloud();
+  closeFormSheet();
+  renderAll();
+}
+document.getElementById("task-title").addEventListener("keydown", e => {
+  if (e.key === "Enter") submitTask();
+});
 
-  listenToCloudData();
+/* ===== הוראות והתקנה ===== */
+function openInstructions(){ document.getElementById("instructions-modal").classList.add("show"); }
+function closeInstructions(){ document.getElementById("instructions-modal").classList.remove("show"); }
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstallPrompt = e; });
+async function installPWA(){
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+  } else {
+    alert("להתקנה למסך הבית:\nבכרום: תפריט ⋮ ← ״הוספה למסך הבית״ / ״התקנת אפליקציה״.\nבאייפון (ספארי): כפתור השיתוף ⬆️ ← ״הוסף למסך הבית״.");
+  }
+}
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+/* ===== התחלה ===== */
+updateCategoryDropdown();
+updateAssigneeDropdown();
+updateSubcategoryDropdown();
+populateManage();
+initDateDropdowns();
+renderAll();
+listenToCloudData();
 </script>
 </body>
 </html>
