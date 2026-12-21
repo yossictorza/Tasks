@@ -1,5 +1,5 @@
 // Service worker — network-first, so updates are never stuck in cache.
-const CACHE = "our-tasks-v7";
+const CACHE = "our-tasks-v8";
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
